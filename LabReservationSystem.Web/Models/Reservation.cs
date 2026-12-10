@@ -1,0 +1,58 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace LabReservationSystem.Web.Models;
+
+// Kullanıcının bir cihaz için oluşturduğu rezervasyon talebini temsil eder.
+public class Reservation
+{
+    public int Id { get; set; }
+
+    public DateTime StartTime { get; set; }
+
+    public DateTime EndTime { get; set; }
+
+    public ReservationPurpose Purpose { get; set; }
+
+    [StringLength(200)]
+    public string? ProjectTitle { get; set; }
+
+    public DateTime? Deadline { get; set; }
+
+    [Range(1, 100)]
+    public int ParticipantCount { get; set; } = 1;
+
+    public ReservationStatus Status { get; set; }
+        = ReservationStatus.Pending;
+
+    public decimal PriorityScore { get; set; }
+
+    [StringLength(500)]
+    public string? DecisionNote { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime? DecisionAt { get; set; }
+
+    //Rezervasyonu oluşturan kullanıcı.
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+
+    public ApplicationUser User { get; set; } = null!;
+
+    //Rezervasyon yapılan cihaz.
+    public int EquipmentId { get; set; }
+
+    public Equipment Equipment { get; set; } = null!;
+
+    //Aynı kayıt üzerinde eş zamanlı değişiklik yapılmasını kontrol eder.
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+    //Rezervasyon bekleme listesindeyse ilgili kaydı tutar.
+    public WaitlistEntry? WaitlistEntry { get; set; }
+
+    // Rezervasyon haftalık bir seriden üretildiyse seri bilgisini tutar.
+    public int? RecurringReservationSeriesId { get; set; }
+
+    public RecurringReservationSeries? RecurringReservationSeries { get; set; }
+}

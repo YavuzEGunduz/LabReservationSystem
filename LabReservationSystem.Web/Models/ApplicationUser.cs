@@ -15,4 +15,13 @@ public class ApplicationUser : IdentityUser
     public int NoShowCount { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<Reservation> Reservations { get; set; }
+    = new List<Reservation>();
+
+    public ICollection<Notification> Notifications { get; set; }
+    = new List<Notification>();
+
+    public ICollection<RecurringReservationSeries> RecurringSeries { get; set; }
+    = new List<RecurringReservationSeries>();
 }
