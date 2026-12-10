@@ -18,6 +18,12 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+// Uygulama başlatılırken eksik kullanıcı rollerini oluşturur.
+using (var scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
