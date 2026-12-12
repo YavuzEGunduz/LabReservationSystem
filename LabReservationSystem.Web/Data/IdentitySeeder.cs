@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using LabReservationSystem.Web.Models;
 
 namespace LabReservationSystem.Web.Data;
 
@@ -26,6 +27,23 @@ public static class IdentitySeeder
                 await roleManager.CreateAsync(
                     new IdentityRole(roleName));
             }
+        }
+    }
+
+    public static async Task AssignRoleAsync(
+        IServiceProvider serviceProvider,
+        string email,
+        string roleName)
+    {
+        var userManager = serviceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user is not null &&
+            !await userManager.IsInRoleAsync(user, roleName))
+        {
+            await userManager.AddToRoleAsync(user, roleName);
         }
     }
 }

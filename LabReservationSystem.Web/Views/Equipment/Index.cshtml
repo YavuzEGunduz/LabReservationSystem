@@ -1,0 +1,45 @@
+@model IEnumerable<LabReservationSystem.Web.Models.Equipment>
+
+@{
+    ViewData["Title"] = "Cihazlar";
+}
+
+<h1>Cihazlar</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Yeni Cihaz Ekle</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Ad</th>
+            <th>Kod</th>
+            <th>Laboratuvar</th>
+            <th>Kapasite</th>
+            <th>Azami Süre</th>
+            <th>Haftalık Sınır</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Code</td>
+                <td>@item.Laboratory?.Name</td>
+                <td>@item.Capacity</td>
+                <td>@item.MaxReservationMinutes dakika</td>
+                <td>@item.WeeklyUserQuotaHours saat</td>
+                <td>@item.Status</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id">Düzenle</a> |
+                    <a asp-action="Details" asp-route-id="@item.Id">Detay</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
