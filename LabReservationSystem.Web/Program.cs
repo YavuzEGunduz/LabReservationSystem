@@ -2,8 +2,13 @@ using LabReservationSystem.Web.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using LabReservationSystem.Web.Models;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+var turkishCulture = new CultureInfo("tr-TR");
+
+CultureInfo.DefaultThreadCurrentCulture = turkishCulture;
+CultureInfo.DefaultThreadCurrentUICulture = turkishCulture;
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");

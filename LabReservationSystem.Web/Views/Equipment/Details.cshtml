@@ -1,75 +1,148 @@
-@model LabReservationSystem.Web.Models.Equipment
+@model LabReservationSystem.Web.ViewModels.EquipmentDetailsViewModel
+@using LabReservationSystem.Web.ViewModels
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Cihaz Detayı";
+    bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
 }
 
-<h1>Details</h1>
+<h1>Cihaz Detayı</h1>
 
 <div>
     <h4>Equipment</h4>
     <hr />
+
     <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.Name)
         </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Code)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Code)
-        </dd>
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Capacity)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Capacity)
-        </dd>
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MaxReservationMinutes)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.MaxReservationMinutes)
-        </dd
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.WeeklyUserQuotaHours)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.WeeklyUserQuotaHours)
-        </dd>
-
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Status)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Status)
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.Name)
         </dd>
 
         <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Laboratory)
+            @Html.DisplayNameFor(model => model.Equipment.Code)
         </dt>
         <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Laboratory.Name)
+            @Html.DisplayFor(model => model.Equipment.Code)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.Description)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.Description)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.Capacity)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.Capacity)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.MaxReservationMinutes)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.MaxReservationMinutes) dakika
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.WeeklyUserQuotaHours)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.WeeklyUserQuotaHours) saat
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Equipment.Status)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Equipment.Status)
+        </dd>
+
+        <dt class="col-sm-2">
+            Laboratory
+        </dt>
+        <dd class="col-sm-10">
+            @Model.Equipment.Laboratory?.Name
         </dd>
     </dl>
-
-
 </div>
+
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
+    @if (canManage)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Equipment.Id">Edit</a>
+        <span> | </span>
+    }
+
     <a asp-action="Index">Back to List</a>
 </div>
+
+<hr />
+
+<h4>Günlük Müsaitlik</h4>
+
+<form asp-action="Details" method="get" class="row mb-3">
+    <input type="hidden" name="id" value="@Model.Equipment.Id" />
+
+    <div class="col-md-4">
+        <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">Tarihi Göster</button>
+    </div>
+</form>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Saat</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var slot in Model.Slots)
+        {
+            <tr>
+                <td>@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</td>
+
+                <td>
+                    @if (slot.Status == AvailabilitySlotStatus.Available)
+                    {
+                        <span class="text-success">Müsait</span>
+                    }
+                    else if (slot.Status == AvailabilitySlotStatus.Reserved)
+                    {
+                        <span class="text-danger">Dolu</span>
+                    }
+                    else if (slot.Status == AvailabilitySlotStatus.Maintenance)
+                    {
+                        <span class="text-warning">Bakımda</span>
+                    }
+                    else
+                    {
+                        <span class="text-secondary">Kullanılamaz</span>
+                    }
+                </td>
+
+                <td>
+                    @if (slot.IsAvailable)
+                    {
+                        <a asp-controller="Reservations"
+                           asp-action="Create"
+                           asp-route-equipmentId="@Model.Equipment.Id"
+                           asp-route-startTime="@slot.StartTime.ToString("s")">
+                            Rezervasyon Yap
+                        </a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

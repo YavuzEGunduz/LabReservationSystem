@@ -5,8 +5,9 @@ using LabReservationSystem.Web.Models;
 using LabReservationSystem.Web.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using LabReservationSystem.Web.ViewModels;
 
-[Authorize(Roles = "Admin,LabManager")]
+[Authorize]
 public class EquipmentController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -28,7 +29,8 @@ public class EquipmentController : Controller
     }
 
     // GET: EQUIPMENTS/Details/5
-    public async Task<IActionResult> Details(int? id)
+    // GET: EQUIPMENTS/Details/5
+    public async Task<IActionResult> Details(int? id, DateTime? date)
     {
         if (id == null)
         {
@@ -37,15 +39,72 @@ public class EquipmentController : Controller
 
         var equipment = await _context.Equipment
             .Include(equipment => equipment.Laboratory)
-            .FirstOrDefaultAsync(m => m.Id == id);
+            .FirstOrDefaultAsync(equipment => equipment.Id == id);
+
         if (equipment == null)
         {
             return NotFound();
         }
 
-        return View(equipment);
+        var selectedDate = date?.Date ?? DateTime.Today;
+        var dayStart = selectedDate.Date;
+        var dayEnd = dayStart.AddDays(1);
+
+        var approvedReservations = await _context.Reservations
+            .Where(reservation => reservation.EquipmentId == equipment.Id &&
+                                  reservation.Status == ReservationStatus.Approved &&
+                                  reservation.StartTime < dayEnd &&
+                                  reservation.EndTime > dayStart)
+            .ToListAsync();
+
+        var maintenancePeriods = await _context.MaintenancePeriods
+            .Where(period => period.EquipmentId == equipment.Id &&
+                             !period.IsCancelled &&
+                             period.StartTime < dayEnd &&
+                             period.EndTime > dayStart)
+            .ToListAsync();
+
+        var slots = new List<AvailabilitySlotViewModel>();
+        var openingTime = selectedDate.AddHours(8);
+        var closingTime = selectedDate.AddHours(20);
+
+        for (var slotStart = openingTime; slotStart < closingTime; slotStart = slotStart.AddMinutes(30))
+        {
+            var slotEnd = slotStart.AddMinutes(30);
+            var status = AvailabilitySlotStatus.Available;
+
+            if (slotEnd <= DateTime.Now || equipment.Status != EquipmentStatus.Active)
+            {
+                status = AvailabilitySlotStatus.Unavailable;
+            }
+            else if (maintenancePeriods.Any(period => period.StartTime < slotEnd && period.EndTime > slotStart))
+            {
+                status = AvailabilitySlotStatus.Maintenance;
+            }
+            else if (approvedReservations.Any(reservation => reservation.StartTime < slotEnd && reservation.EndTime > slotStart))
+            {
+                status = AvailabilitySlotStatus.Reserved;
+            }
+
+            slots.Add(new AvailabilitySlotViewModel
+            {
+                StartTime = slotStart,
+                EndTime = slotEnd,
+                Status = status
+            });
+        }
+
+        var viewModel = new EquipmentDetailsViewModel
+        {
+            Equipment = equipment,
+            SelectedDate = selectedDate,
+            Slots = slots
+        };
+
+        return View(viewModel);
     }
 
+    [Authorize(Roles = "Admin,LabManager")]
     // GET: EQUIPMENTS/Create
     public IActionResult Create()
     {

@@ -1,0 +1,64 @@
+@model IEnumerable<LabReservationSystem.Web.Models.Reservation>
+
+@{
+    ViewData["Title"] = "Rezervasyonlar";
+    bool isManager = User.IsInRole("Admin") || User.IsInRole("LabManager");
+}
+
+<h1>Rezervasyonlar</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Yeni Rezervasyon</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Cihaz</th>
+
+            @if (isManager)
+            {
+                <th>Talep Sahibi</th>
+            }
+
+            <th>Başlangıç</th>
+            <th>Bitiş</th>
+            <th>Kullanım Amacı</th>
+            <th>Proje Başlığı</th>
+            <th>Katılımcı</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Equipment?.Name</td>
+
+                @if (isManager)
+                {
+                    <td>@item.User?.FullName</td>
+                }
+
+                <td>@item.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@item.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@Html.DisplayFor(modelItem => item.Purpose)</td>
+                <td>@item.ProjectTitle</td>
+                <td>@item.ParticipantCount</td>
+                <td>@Html.DisplayFor(modelItem => item.Status)</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

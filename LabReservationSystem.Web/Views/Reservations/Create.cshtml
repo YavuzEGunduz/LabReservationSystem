@@ -1,0 +1,94 @@
+@model LabReservationSystem.Web.Models.Reservation
+
+@{
+    ViewData["Title"] = "Rezervasyon Oluştur";
+}
+
+<h1>Rezervasyon Oluştur</h1>
+
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="EquipmentId" class="control-label">Cihaz</label>
+                <select asp-for="EquipmentId" class="form-control" asp-items="ViewBag.EquipmentId">
+                    <option value="">Cihaz seçiniz</option>
+                </select>
+                <span asp-validation-for="EquipmentId" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="StartTime" class="control-label">Başlangıç Zamanı</label>
+                <input asp-for="StartTime" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="StartTime" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="EndTime" class="control-label">Bitiş Zamanı</label>
+                <input asp-for="EndTime" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="EndTime" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Purpose" class="control-label">Kullanım Amacı</label>
+                <select asp-for="Purpose" class="form-control" asp-items="Html.GetEnumSelectList<LabReservationSystem.Web.Models.ReservationPurpose>()"></select>
+                <span asp-validation-for="Purpose" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="ProjectTitle" class="control-label">Proje Başlığı</label>
+                <input asp-for="ProjectTitle" class="form-control" />
+                <span asp-validation-for="ProjectTitle" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Deadline" class="control-label">Teslim Tarihi</label>
+                <input asp-for="Deadline" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
+                <span asp-validation-for="Deadline" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="ParticipantCount" class="control-label">Katılımcı Sayısı</label>
+                <input asp-for="ParticipantCount" class="form-control" min="1" />
+                <span asp-validation-for="ParticipantCount" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                @if (ViewBag.ShowWaitlistConfirmation == true)
+                {
+                    <div class="alert alert-warning">
+                        @ViewBag.WaitlistMessage
+                    </div>
+
+                    @if (ViewBag.SuggestedStart != null)
+                    {
+                        <button type="submit" name="suggestedStart" value="@ViewBag.SuggestedStart" class="btn btn-success">
+                            Önerilen Saati Seç
+                        </button>
+                    }
+
+                    <button type="submit" name="joinWaitlist" value="true" class="btn btn-warning">
+                        Bekleme Listesine Katıl
+                    </button>
+
+                    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+                }
+                else
+                {
+                    <input type="submit" value="Talep Oluştur" class="btn btn-primary" />
+                    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,144 @@
+@model LabReservationSystem.Web.Models.Reservation
+@using LabReservationSystem.Web.Models
+
+@{
+    ViewData["Title"] = "Details";
+    bool isManager = User.IsInRole("Admin") || User.IsInRole("LabManager");
+}
+
+<h1>Details</h1>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+<div>
+    <h4>Reservation</h4>
+    <hr />
+
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.StartTime)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.StartTime)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.EndTime)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.EndTime)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Purpose)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Purpose)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.ProjectTitle)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.ProjectTitle)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Deadline)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Deadline)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.ParticipantCount)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.ParticipantCount)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Status)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Status)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.DecisionNote)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.DecisionNote)
+        </dd>
+
+        <dt class="col-sm-2">
+            Equipment
+        </dt>
+        <dd class="col-sm-10">
+            @Model.Equipment?.Name
+        </dd>
+
+        @if (isManager)
+        {
+            <dt class="col-sm-2">
+                User
+            </dt>
+            <dd class="col-sm-10">
+                @Model.User?.FullName
+            </dd>
+        }
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.CreatedAt)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.CreatedAt)
+        </dd>
+    </dl>
+</div>
+
+<div>
+    <div>
+        <a asp-action="Index">Back to List</a>
+
+        @if (Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value &&
+             (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Waitlisted))
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Rezervasyon talebini iptal etmek istediğinize emin misiniz?')">
+                    Cancel
+                </button>
+            </form>
+        }
+    </div>
+
+    @if (isManager &&
+         (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Waitlisted))
+    {
+        <hr />
+
+        <h4>Talebi Değerlendir</h4>
+
+        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-success" onclick="return confirm('Rezervasyon talebi onaylansın mı?')">
+                Approve
+            </button>
+        </form>
+
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="mt-3">
+            <div class="form-group">
+                <label for="decisionNote">Ret Açıklaması</label>
+                <input type="text" name="decisionNote" id="decisionNote" class="form-control" required />
+            </div>
+
+            <button type="submit" class="btn btn-danger mt-2">
+                Reject
+            </button>
+        </form>
+    }
+</div>
