@@ -81,68 +81,235 @@
     <a asp-action="Index">Back to List</a>
 </div>
 
+@if (canManage)
+{
+    <hr />
+
+    <h4>Fiziksel Cihazlar</h4>
+
+    @if (TempData["UnitSuccess"] is string unitSuccess)
+    {
+        <div class="alert alert-success">
+            @unitSuccess
+        </div>
+    }
+
+    @if (TempData["UnitError"] is string unitError)
+    {
+        <div class="alert alert-danger">
+            @unitError
+        </div>
+    }
+
+    <form asp-action="AddUnits" method="post" class="row mb-3">
+        <input type="hidden" name="equipmentId" value="@Model.Equipment.Id" />
+
+        <div class="col-md-4">
+            <label for="codePrefix" class="form-label">Envanter Kod Öneki</label>
+            <input type="text" id="codePrefix" name="codePrefix" value="@Model.Equipment.Code" maxlength="40" class="form-control" required />
+        </div>
+
+        <div class="col-md-3">
+            <label for="unitCount" class="form-label">Eklenecek Cihaz Adedi</label>
+            <input type="number" id="unitCount" name="unitCount" value="1" min="1" max="100" class="form-control" required />
+        </div>
+
+        <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary">Fiziksel Cihaz Ekle</button>
+        </div>
+    </form>
+
+    @if (Model.Equipment.Units.Count == 0)
+    {
+        <p class="text-muted">Bu cihaz grubuna henüz fiziksel cihaz eklenmemiş.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Envanter Kodu</th>
+                    <th>Seri Numarası</th>
+                    <th>Durum</th>
+                    <th>Not</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var unit in Model.Equipment.Units.OrderBy(unit => unit.AssetCode))
+                {
+                    <tr>
+                        <td>@unit.AssetCode</td>
+                        <td>@(unit.SerialNumber ?? "-")</td>
+                        <td>@Html.DisplayFor(model => unit.Status)</td>
+                        <td>@(unit.Notes ?? "-")</td>
+                        <td>
+                            <a asp-action="EditUnit" asp-route-id="@unit.Id">Düzenle</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
 <hr />
 
 <h4>Günlük Müsaitlik</h4>
 
+@{
+    var availableSlots = Model.Slots.Where(slot => slot.IsAvailable).ToList();
+    var visibleSlots = Model.ShowUnavailable ? Model.Slots : availableSlots;
+    var isPastDate = Model.SelectedDate.Date < DateTime.Today;
+}
+
 <form asp-action="Details" method="get" class="row mb-3">
     <input type="hidden" name="id" value="@Model.Equipment.Id" />
 
-    <div class="col-md-4">
-        <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control" />
+    <div class="col-md-3">
+        <label for="date" class="form-label">Tarih</label>
+        <input type="date" id="date" name="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <div class="col-md-3">
+        <label for="durationMinutes" class="form-label">İhtiyaç Duyulan Süre</label>
+
+        <select id="durationMinutes" name="durationMinutes" class="form-control">
+            @for (var minutes = 30; minutes <= Model.Equipment.MaxReservationMinutes; minutes += 30)
+            {
+                if (minutes == Model.SelectedDurationMinutes)
+                {
+                    <option value="@minutes" selected>@minutes dakika</option>
+                }
+                else
+                {
+                    <option value="@minutes">@minutes dakika</option>
+                }
+            }
+        </select>
     </div>
 
     <div class="col-md-2">
-        <button type="submit" class="btn btn-primary">Tarihi Göster</button>
+        <label for="requestedUnitCount" class="form-label">Cihaz Adedi</label>
+        <input type="number" id="requestedUnitCount" name="requestedUnitCount" value="@Model.RequestedUnitCount" min="1" max="@Math.Max(1, Model.ActiveUnitCount)" class="form-control" />
+        <small class="form-text text-muted">Aktif: @Model.ActiveUnitCount</small>
+    </div>
+
+    <div class="col-md-2 d-flex align-items-end">
+        <div class="form-check mb-2">
+            @if (Model.ShowUnavailable)
+            {
+                <input type="checkbox" id="showUnavailable" name="showUnavailable" value="true" class="form-check-input" checked />
+            }
+            else
+            {
+                <input type="checkbox" id="showUnavailable" name="showUnavailable" value="true" class="form-check-input" />
+            }
+
+            <label for="showUnavailable" class="form-check-label">
+                Dolu ve kullanılamayan saatleri göster
+            </label>
+        </div>
+    </div>
+
+    <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Saatleri Göster</button>
     </div>
 </form>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Saat</th>
-            <th>Durum</th>
-            <th></th>
-        </tr>
-    </thead>
+@if (isPastDate)
+{
+    <div class="alert alert-danger">
+        Geçmiş bir tarih için rezervasyon oluşturulamaz.
+    </div>
+}
+else if (Model.Equipment.Status != LabReservationSystem.Web.Models.EquipmentStatus.Active)
+{
+    <div class="alert alert-danger">
+        Bu cihaz şu anda rezervasyona açık değildir.
+    </div>
+}
+else if (!availableSlots.Any())
+{
+    <div class="alert alert-danger">
+        Seçilen tarih ve süre için uygun saat bulunamadı.
 
-    <tbody>
-        @foreach (var slot in Model.Slots)
+        @if (!Model.ShowUnavailable)
         {
-            <tr>
-                <td>@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</td>
-
-                <td>
-                    @if (slot.Status == AvailabilitySlotStatus.Available)
-                    {
-                        <span class="text-success">Müsait</span>
-                    }
-                    else if (slot.Status == AvailabilitySlotStatus.Reserved)
-                    {
-                        <span class="text-danger">Dolu</span>
-                    }
-                    else if (slot.Status == AvailabilitySlotStatus.Maintenance)
-                    {
-                        <span class="text-warning">Bakımda</span>
-                    }
-                    else
-                    {
-                        <span class="text-secondary">Kullanılamaz</span>
-                    }
-                </td>
-
-                <td>
-                    @if (slot.IsAvailable)
-                    {
-                        <a asp-controller="Reservations"
-                           asp-action="Create"
-                           asp-route-equipmentId="@Model.Equipment.Id"
-                           asp-route-startTime="@slot.StartTime.ToString("s")">
-                            Rezervasyon Yap
-                        </a>
-                    }
-                </td>
-            </tr>
+            <a asp-action="Details"
+               asp-route-id="@Model.Equipment.Id"
+               asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+               asp-route-durationMinutes="@Model.SelectedDurationMinutes"
+               asp-route-requestedUnitCount="@Model.RequestedUnitCount"
+               asp-route-showUnavailable="true">
+                Dolu saatleri göster
+            </a>
         }
-    </tbody>
-</table>
+    </div>
+}
+
+@if (visibleSlots.Any())
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Saat</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var slot in visibleSlots)
+            {
+                <tr>
+                    <td>@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")</td>
+
+                    <td>
+                        @if (slot.Status == AvailabilitySlotStatus.Available)
+                        {
+                            <span class="text-success">Müsait</span>
+                        }
+                        else if (slot.Status == AvailabilitySlotStatus.Reserved)
+                        {
+                            <span class="text-danger">Dolu</span>
+                        }
+                        else if (slot.Status == AvailabilitySlotStatus.Maintenance)
+                        {
+                            <span class="text-warning">Bakımda</span>
+                        }
+                        else
+                        {
+                            <span class="text-secondary">Kullanılamaz</span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (slot.Status == AvailabilitySlotStatus.Available)
+                        {
+                            <a asp-controller="Reservations"
+                               asp-action="Create"
+                               asp-route-equipmentId="@Model.Equipment.Id"
+                               asp-route-startTime="@slot.StartTime.ToString("s")"
+                               asp-route-endTime="@slot.EndTime.ToString("s")"
+                               asp-route-requestedUnitCount="@Model.RequestedUnitCount">
+                                Rezervasyon Yap
+                            </a>
+                        }
+                        else if (slot.Status == AvailabilitySlotStatus.Reserved)
+                        {
+                            <a asp-controller="Reservations"
+                               asp-action="Create"
+                               asp-route-equipmentId="@Model.Equipment.Id"
+                               asp-route-startTime="@slot.StartTime.ToString("s")"
+                               asp-route-endTime="@slot.EndTime.ToString("s")"
+                               asp-route-requestedUnitCount="@Model.RequestedUnitCount">
+                                Bekleme Listesine Katıl
+                            </a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

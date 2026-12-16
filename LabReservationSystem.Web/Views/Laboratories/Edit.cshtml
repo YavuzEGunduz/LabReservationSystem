@@ -19,6 +19,13 @@
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
             <div class="form-group">
+                <label asp-for="BuildingId" class="control-label">Bina</label>
+                <select asp-for="BuildingId" class="form-control" asp-items="ViewBag.BuildingId">
+                    <option value="">Bina seçiniz</option>
+                </select>
+                <span asp-validation-for="BuildingId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
                 <label asp-for="Location" class="control-label"></label>
                 <input asp-for="Location" class="form-control" />
                 <span asp-validation-for="Location" class="text-danger"></span>

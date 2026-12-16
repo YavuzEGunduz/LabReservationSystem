@@ -1,0 +1,143 @@
+﻿@model IEnumerable<LabReservationSystem.Web.ViewModels.WaitlistGroupViewModel>
+
+@{
+    ViewData["Title"] = "Bekleme Listesi";
+}
+
+<h1>Bekleme Listesi</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Aktif bekleme listesi kaydı bulunmamaktadır.
+    </div>
+}
+else
+{
+    @foreach (var group in Model)
+    {
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>@group.EquipmentName</strong>
+                <span>— @group.Date.ToString("dd.MM.yyyy")</span>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Öneri</th>
+                                <th>Saat</th>
+                                <th>Cihaz Adedi</th>
+                                <th>Kullanıcı</th>
+                                <th>Amaç</th>
+                                <th>Proje</th>
+                                <th>Teslim Tarihi</th>
+                                <th>Puan</th>
+                                <th>Uygunluk</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @for (var index = 0; index < group.Requests.Count; index++)
+                            {
+                                var requestModel = group.Requests[index];
+                                var request = requestModel.Reservation;
+
+                                <tr>
+                                    <td>
+                                        @if (requestModel.IsRecommended)
+                                        {
+                                            <span class="badge bg-primary">Önerilen</span>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @request.StartTime.ToString("HH:mm")
+                                        -
+                                        @request.EndTime.ToString("HH:mm")
+                                    </td>
+                                    <td>@request.RequestedUnitCount</td>
+                                    <td>@request.User?.FullName</td>
+                                    <td>@Html.DisplayFor(modelItem => request.Purpose)</td>
+                                    <td>@request.ProjectTitle</td>
+                                    <td>@(request.Deadline?.ToString("dd.MM.yyyy") ?? "-")</td>
+                                    <td>@request.PriorityScore</td>
+
+                                    <td>
+                                        @if (requestModel.BlockingMaintenancePeriod != null)
+                                        {
+                                            <span class="badge bg-warning text-dark">Bakımda</span>
+
+                                            <div>
+                                                @requestModel.BlockingMaintenancePeriod.StartTime.ToString("HH:mm")
+                                                -
+                                                @requestModel.BlockingMaintenancePeriod.EndTime.ToString("HH:mm")
+                                            </div>
+
+                                            <small>@requestModel.BlockingMaintenancePeriod.Reason</small>
+                                        }
+                                        else if (requestModel.BlockingReservation != null)
+                                        {
+                                            <span class="badge bg-danger">Cihaz Kapasitesi Yetersiz</span>
+
+                                            <div>
+                                                @requestModel.BlockingReservation.StartTime.ToString("HH:mm")
+                                                -
+                                                @requestModel.BlockingReservation.EndTime.ToString("HH:mm")
+                                            </div>
+
+                                            <a asp-action="Details" asp-route-id="@requestModel.BlockingReservation.Id">
+                                                Bloklayan Rezervasyon
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Müsait</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <a asp-action="Details" asp-route-id="@request.Id">Detay</a>
+
+                                        @if (requestModel.IsRecommended && requestModel.IsSlotAvailable)
+                                        {
+                                            <form asp-action="Approve" asp-route-id="@request.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                                            </form>
+
+                                            <form asp-action="Reject" asp-route-id="@request.Id" method="post" class="mt-2">
+                                                <input type="text" name="decisionNote" class="form-control form-control-sm" placeholder="Ret gerekçesi" required />
+                                                <button type="submit" class="btn btn-danger btn-sm mt-1">Reddet</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+}

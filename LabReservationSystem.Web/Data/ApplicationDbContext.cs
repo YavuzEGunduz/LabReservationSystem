@@ -8,6 +8,7 @@ namespace LabReservationSystem.Web.Data
         DbContextOptions<ApplicationDbContext> options)
         : IdentityDbContext<ApplicationUser>(options)
     {
+        public DbSet<LabReservationSystem.Web.Models.Building> Building { get; set; } = default!;
         public DbSet<Laboratory> Laboratories { get; set; } = null!;
 
         public DbSet<Equipment> Equipment { get; set; } = null!;
@@ -28,6 +29,8 @@ namespace LabReservationSystem.Web.Data
 
         public DbSet<PurposeAllocation> PurposeAllocations { get; set; }
             = null!;
+
+        public DbSet<EquipmentUnit> EquipmentUnits { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -118,6 +121,18 @@ namespace LabReservationSystem.Web.Data
                     reservation.RecurringReservationSeriesId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // Her bina kodu benzersiz olmalıdır.
+            modelBuilder.Entity<Building>()
+                .HasIndex(building => building.Code)
+                .IsUnique();
+
+            // Bir binada birden fazla laboratuvar bulunabilir.
+            modelBuilder.Entity<Laboratory>()
+                .HasOne(laboratory => laboratory.Building)
+                .WithMany(building => building.Laboratories)
+                .HasForeignKey(laboratory => laboratory.BuildingId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Cihaz silinirse ona ait bakım kayıtları da silinir.
             modelBuilder.Entity<MaintenancePeriod>()
                 .HasOne(maintenance => maintenance.Equipment)
@@ -131,6 +146,28 @@ namespace LabReservationSystem.Web.Data
                 .WithMany(equipment => equipment.PurposeAllocations)
                 .HasForeignKey(allocation => allocation.EquipmentId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Her fiziksel cihazın envanter kodu benzersiz olmalıdır.
+            modelBuilder.Entity<EquipmentUnit>()
+                .HasIndex(unit => unit.AssetCode)
+                .IsUnique();
+
+            // Bir cihaz grubuna birden fazla fiziksel cihaz bağlı olabilir.
+            modelBuilder.Entity<EquipmentUnit>()
+                .HasOne(unit => unit.Equipment)
+                .WithMany(equipment => equipment.Units)
+                .HasForeignKey(unit => unit.EquipmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Mevcut ve yeni rezervasyonlarda varsayılan olarak bir fiziksel cihaz istenir.
+            modelBuilder.Entity<Reservation>()
+                .Property(reservation => reservation.RequestedUnitCount)
+                .HasDefaultValue(1);
+
+            modelBuilder.Entity<RecurringReservationSeries>()
+                .Property(series => series.RequestedUnitCount)
+                .HasDefaultValue(1);
+
         }
     }
 }

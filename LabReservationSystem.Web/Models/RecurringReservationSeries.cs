@@ -26,6 +26,9 @@ public class RecurringReservationSeries
     [Range(1, 100)]
     public int ParticipantCount { get; set; } = 1;
 
+    [Range(1, 100)]
+    public int RequestedUnitCount { get; set; } = 1;
+
     public ReservationStatus Status { get; set; }
         = ReservationStatus.Pending;
 

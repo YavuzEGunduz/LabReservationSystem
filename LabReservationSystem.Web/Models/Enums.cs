@@ -57,7 +57,10 @@ public enum EquipmentStatus
     Maintenance,
 
     [Display(Name = "Hizmet Dışı")]
-    OutOfService
+    OutOfService,
+
+    [Display(Name = "Arızalı")]
+    Faulty
 }
 
 public enum NotificationType

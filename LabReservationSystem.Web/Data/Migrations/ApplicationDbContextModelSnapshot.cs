@@ -102,6 +102,39 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("LabReservationSystem.Web.Models.Building", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Building");
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.Equipment", b =>
                 {
                     b.Property<int>("Id")
@@ -149,6 +182,46 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.ToTable("Equipment");
                 });
 
+            modelBuilder.Entity("LabReservationSystem.Web.Models.EquipmentUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AssetCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetCode")
+                        .IsUnique();
+
+                    b.HasIndex("EquipmentId");
+
+                    b.ToTable("EquipmentUnits");
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.Laboratory", b =>
                 {
                     b.Property<int>("Id")
@@ -156,6 +229,9 @@ namespace LabReservationSystem.Web.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BuildingId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -174,6 +250,8 @@ namespace LabReservationSystem.Web.Data.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BuildingId");
 
                     b.ToTable("Laboratories");
                 });
@@ -383,6 +461,11 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Property<int>("ParticipantCount")
                         .HasColumnType("int");
 
+                    b.Property<int>("RequestedUnitCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -438,6 +521,11 @@ namespace LabReservationSystem.Web.Data.Migrations
 
                     b.Property<int?>("RecurringReservationSeriesId")
                         .HasColumnType("int");
+
+                    b.Property<int>("RequestedUnitCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -642,6 +730,27 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Navigation("Laboratory");
                 });
 
+            modelBuilder.Entity("LabReservationSystem.Web.Models.EquipmentUnit", b =>
+                {
+                    b.HasOne("LabReservationSystem.Web.Models.Equipment", "Equipment")
+                        .WithMany("Units")
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Equipment");
+                });
+
+            modelBuilder.Entity("LabReservationSystem.Web.Models.Laboratory", b =>
+                {
+                    b.HasOne("LabReservationSystem.Web.Models.Building", "Building")
+                        .WithMany("Laboratories")
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Building");
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.MaintenancePeriod", b =>
                 {
                     b.HasOne("LabReservationSystem.Web.Models.Equipment", "Equipment")
@@ -798,6 +907,11 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Navigation("Reservations");
                 });
 
+            modelBuilder.Entity("LabReservationSystem.Web.Models.Building", b =>
+                {
+                    b.Navigation("Laboratories");
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.Equipment", b =>
                 {
                     b.Navigation("MaintenancePeriods");
@@ -807,6 +921,8 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Navigation("RecurringSeries");
 
                     b.Navigation("Reservations");
+
+                    b.Navigation("Units");
                 });
 
             modelBuilder.Entity("LabReservationSystem.Web.Models.Laboratory", b =>

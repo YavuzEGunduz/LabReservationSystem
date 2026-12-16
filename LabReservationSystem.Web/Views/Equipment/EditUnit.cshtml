@@ -1,0 +1,42 @@
+﻿@model LabReservationSystem.Web.Models.EquipmentUnit
+
+@{
+    ViewData["Title"] = "Fiziksel Cihaz Düzenle";
+}
+
+<h1>Fiziksel Cihaz Düzenle</h1>
+
+<div class="mb-3">
+    <strong>Cihaz Grubu:</strong> @Model.Equipment.Name
+    <br />
+    <strong>Laboratuvar:</strong> @Model.Equipment.Laboratory.Name
+</div>
+
+<form asp-action="EditUnit" method="post">
+    <input type="hidden" name="id" value="@Model.Id" />
+
+    <div class="form-group">
+        <label asp-for="AssetCode" class="control-label">Envanter Kodu</label>
+        <input asp-for="AssetCode" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="SerialNumber" class="control-label">Seri Numarası</label>
+        <input asp-for="SerialNumber" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Status" class="control-label">Durum</label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<EquipmentStatus>()" class="form-select"></select>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Notes" class="control-label">Not</label>
+        <textarea asp-for="Notes" class="form-control"></textarea>
+    </div>
+
+    <div class="form-group mt-3">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Details" asp-route-id="@Model.EquipmentId">Cihaz Detayına Dön</a>
+    </div>
+</form>

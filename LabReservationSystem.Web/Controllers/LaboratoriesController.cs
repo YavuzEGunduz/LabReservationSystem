@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using LabReservationSystem.Web.Models;
 using LabReservationSystem.Web.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace LabReservationSystem.Web.Controllers;
 
@@ -19,9 +20,15 @@ public class LaboratoriesController : Controller
     }
 
     // GET: LABORATORYS
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index()
     {
-        return View(await _context.Laboratories.ToListAsync());
+        var laboratories = await _context.Laboratories
+            .Include(laboratory => laboratory.Building)
+            .OrderBy(laboratory => laboratory.Building!.Code)
+            .ThenBy(laboratory => laboratory.Name)
+            .ToListAsync();
+
+        return View(laboratories);
     }
 
     // GET: LABORATORYS/Details/5
@@ -33,7 +40,11 @@ public class LaboratoriesController : Controller
         }
 
         var laboratory = await _context.Laboratories
-            .FirstOrDefaultAsync(m => m.Id == id);
+            .Include(laboratory => laboratory.Building)
+            .Include(laboratory => laboratory.EquipmentItems)
+            .ThenInclude(equipment => equipment.Units)
+            .FirstOrDefaultAsync(laboratory => laboratory.Id == id);
+
         if (laboratory == null)
         {
             return NotFound();
@@ -43,8 +54,19 @@ public class LaboratoriesController : Controller
     }
 
     // GET: LABORATORYS/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
+        var buildings = await _context.Building
+            .Where(building => building.IsActive)
+            .OrderBy(building => building.Code)
+            .Select(building => new
+            {
+                building.Id,
+                DisplayName = building.Code + " - " + building.Name
+            })
+            .ToListAsync();
+
+        ViewData["BuildingId"] = new SelectList(buildings, "Id", "DisplayName");
         return View();
     }
 
@@ -53,14 +75,32 @@ public class LaboratoriesController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Location,Description,IsActive")] Laboratory laboratory)
+    public async Task<IActionResult> Create([Bind("Id,Name,Location,Description,IsActive,BuildingId")] Laboratory laboratory)
     {
+        if (!laboratory.BuildingId.HasValue)
+        {
+            ModelState.AddModelError(nameof(Laboratory.BuildingId), "Bina seçilmelidir.");
+        }
+
         if (ModelState.IsValid)
         {
             _context.Add(laboratory);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+
+        var buildings = await _context.Building
+            .Where(building => building.IsActive)
+            .OrderBy(building => building.Code)
+            .Select(building => new
+            {
+                building.Id,
+                DisplayName = building.Code + " - " + building.Name
+            })
+            .ToListAsync();
+
+        ViewData["BuildingId"] = new SelectList(buildings, "Id", "DisplayName", laboratory.BuildingId);
+
         return View(laboratory);
     }
 
@@ -77,6 +117,19 @@ public class LaboratoriesController : Controller
         {
             return NotFound();
         }
+
+        var buildings = await _context.Building
+            .Where(building => building.IsActive)
+            .OrderBy(building => building.Code)
+            .Select(building => new
+        {
+            building.Id,
+            DisplayName = building.Code + " - " + building.Name
+        })
+            .ToListAsync();
+
+        ViewData["BuildingId"] = new SelectList(buildings, "Id", "DisplayName", laboratory.BuildingId);
+
         return View(laboratory);
     }
 
@@ -85,11 +138,16 @@ public class LaboratoriesController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Location,Description,IsActive")] Laboratory laboratory)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Location,Description,IsActive,BuildingId")] Laboratory laboratory)
     {
         if (id != laboratory.Id)
         {
             return NotFound();
+        }
+
+        if (!laboratory.BuildingId.HasValue)
+        {
+            ModelState.AddModelError(nameof(Laboratory.BuildingId), "Bina seçilmelidir.");
         }
 
         if (ModelState.IsValid)
@@ -112,6 +170,19 @@ public class LaboratoriesController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        
+        var buildings = await _context.Building
+            .Where(building => building.IsActive || building.Id == laboratory.BuildingId)
+            .OrderBy(building => building.Code)
+            .Select(building => new
+            {
+                building.Id,
+                DisplayName = building.Code + " - " + building.Name
+            })
+            .ToListAsync();
+
+        ViewData["BuildingId"] = new SelectList(buildings, "Id", "DisplayName", laboratory.BuildingId);
+
         return View(laboratory);
     }
 

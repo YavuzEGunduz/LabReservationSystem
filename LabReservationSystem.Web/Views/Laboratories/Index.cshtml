@@ -16,6 +16,9 @@
                 @Html.DisplayNameFor(model => model.Name)
             </th>
             <th>
+                Bina
+            </th>
+            <th>
                 @Html.DisplayNameFor(model => model.Location)
             </th>
             <th>
@@ -33,6 +36,16 @@
             <td>
                 @Html.DisplayFor(model => item.Name)
             </td>
+                <td>
+                    @if (item.Building != null)
+                    {
+                        <span>@item.Building.Code - @item.Building.Name</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Atanmamış</span>
+                    }
+                </td>
             <td>
                 @Html.DisplayFor(model => item.Location)
             </td>

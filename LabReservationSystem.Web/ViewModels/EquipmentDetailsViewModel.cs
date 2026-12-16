@@ -8,7 +8,15 @@ public class EquipmentDetailsViewModel
 
     public DateTime SelectedDate { get; set; }
 
+    public int SelectedDurationMinutes { get; set; }
+
+    public int RequestedUnitCount { get; set; }
+
+    public int ActiveUnitCount { get; set; }
+
     public List<AvailabilitySlotViewModel> Slots { get; set; } = new();
+
+    public bool ShowUnavailable { get; set; }
 }
 
 public class AvailabilitySlotViewModel

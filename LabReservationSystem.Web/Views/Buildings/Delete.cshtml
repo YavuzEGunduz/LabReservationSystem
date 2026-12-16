@@ -1,0 +1,62 @@
+@model LabReservationSystem.Web.Models.Building
+
+@{
+    ViewData["Title"] = "Bina Sil";
+}
+
+<h1>Bina Sil</h1>
+
+@if (Model.Laboratories.Count > 0)
+{
+    <div class="alert alert-danger">
+        Bu binada @Model.Laboratories.Count laboratuvar bulunduğu için bina silinemez.
+        Önce laboratuvarları başka bir binaya taşımalısınız.
+    </div>
+}
+
+<div>
+    <h4>Bina</h4>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Name)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Name)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Code)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Code)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Description)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Description)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.IsActive)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.IsActive)
+        </dd>
+    </dl>
+
+    @if (Model.Laboratories.Count == 0)
+    {
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <input type="submit" value="Sil" class="btn btn-danger" />
+            <a asp-action="Index">Listeye Dön</a>
+        </form>
+    }
+    else
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id">Detaya Dön</a>
+    }
+</div>

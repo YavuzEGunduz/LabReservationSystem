@@ -4,7 +4,21 @@
     ViewData["Title"] = "Delete";
 }
 
-<h1>Delete</h1>
+<h1>Cihaz Grubunu Sil</h1>
+
+@if (ViewBag.HasHistory == true)
+{
+    <div class="alert alert-danger">
+        Bu cihaz grubunun rezervasyon, bakım veya ders serisi geçmişi bulunduğu için silinemez.
+        Kullanımı sona erdiyse cihaz grubunu Hizmet Dışı yapabilirsiniz.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        Bu işlem cihaz grubunu ve bağlı @Model.Units.Count fiziksel cihazı silecektir.
+    </div>
+}
 
 <h3>Are you sure you want to delete this?</h3>
 <div>
@@ -60,9 +74,17 @@
             @Html.DisplayFor(model => model.Laboratory.Name)
         </dd>
     </dl>
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="Id" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
-    </form>
+
+    @if (ViewBag.HasHistory == true)
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id">Cihaz Detayına Dön</a>
+    }
+    else
+    {
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <input type="submit" value="Sil" class="btn btn-danger" />
+            <a asp-action="Details" asp-route-id="@Model.Id">Vazgeç</a>
+        </form>
+    }
 </div>

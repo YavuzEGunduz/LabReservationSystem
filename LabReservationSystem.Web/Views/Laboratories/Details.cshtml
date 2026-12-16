@@ -1,39 +1,105 @@
 @model LabReservationSystem.Web.Models.Laboratory
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Laboratuvar Detayı";
 }
 
-<h1>Details</h1>
+<h1>Laboratuvar Detayı</h1>
 
 <div>
-    <h4>Laboratory</h4>
+    <h4>Laboratuvar</h4>
     <hr />
     <dl class="row">
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Name)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Name)
         </dd>
+
+        <dt class="col-sm-2">
+            Bina
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.Building != null)
+            {
+                <span>@Model.Building.Code - @Model.Building.Name</span>
+            }
+            else
+            {
+                <span class="text-muted">Atanmamış</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Location)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Location)
         </dd>
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Description)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Description)
         </dd>
+
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.IsActive)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.IsActive)
         </dd>
     </dl>
+    <hr />
+
+    <div class="d-flex justify-content-between align-items-center">
+        <h4>Cihazlar</h4>
+
+        <a asp-controller="Equipment" asp-action="Create" asp-route-laboratoryId="@Model.Id" class="btn btn-primary">
+            Cihaz Ekle
+        </a>
+    </div>
+
+    @if (Model.EquipmentItems.Count == 0)
+    {
+        <p class="text-muted">Bu laboratuvara henüz cihaz eklenmemiş.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Cihaz</th>
+                    <th>Kod</th>
+                    <th>Toplam Birim</th>
+                    <th>Aktif Birim</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var equipment in Model.EquipmentItems.OrderBy(equipment => equipment.Name))
+                {
+                    <tr>
+                        <td>@equipment.Name</td>
+                        <td>@equipment.Code</td>
+                        <td>@equipment.Units.Count</td>
+                        <td>@equipment.Units.Count(unit => unit.Status == LabReservationSystem.Web.Models.EquipmentStatus.Active)</td>
+                        <td>@Html.DisplayFor(model => equipment.Status)</td>
+                        <td>
+                            <a asp-controller="Equipment" asp-action="Details" asp-route-id="@equipment.Id">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
 </div>
+
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Edit" asp-route-id="@Model?.Id">Düzenle</a> |
+    <a asp-action="Index">Listeye Dön</a>
 </div>

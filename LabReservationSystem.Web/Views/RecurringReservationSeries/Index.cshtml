@@ -1,0 +1,99 @@
+@model IEnumerable<LabReservationSystem.Web.Models.RecurringReservationSeries>
+
+@{
+    ViewData["Title"] = "Tekrarlayan Ders Rezervasyonları";
+    bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
+}
+
+<h1>Tekrarlayan Ders Rezervasyonları</h1>
+
+<p>
+    <a asp-action="Create">Yeni Ders Serisi</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.CourseName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CourseCode)
+            </th>
+
+            @if (canManage)
+            {
+                <th>Öğretim Üyesi</th>
+            }
+
+            <th>Cihaz</th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.FirstStartTime)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EndDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DurationMinutes)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ParticipantCount)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreatedAt)
+            </th>
+            <th>Rezervasyon Sayısı</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CourseName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CourseCode)
+                </td>
+
+                @if (canManage)
+                {
+                    <td>@item.FacultyUser?.FullName</td>
+                }
+
+                <td>@item.Equipment?.Name</td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.FirstStartTime)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.EndDate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DurationMinutes)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ParticipantCount)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CreatedAt)
+                </td>
+                <td>
+                    @item.Reservations.Count
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

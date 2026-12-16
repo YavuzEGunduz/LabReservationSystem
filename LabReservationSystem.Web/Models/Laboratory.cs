@@ -19,6 +19,11 @@ public class Laboratory
 
     public bool IsActive { get; set; } = true; //Labın geçici olarak kapatıp açmak için kullanılır.
 
+    // Laboratuvarın bulunduğu bina.
+    public int? BuildingId { get; set; }
+
+    public Building? Building { get; set; }
+
     //Laboratuvara bağlı cihazların listesini tutar.
     public ICollection<Equipment> EquipmentItems { get; set; }
         = new List<Equipment>();

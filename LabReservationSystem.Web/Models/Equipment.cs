@@ -46,4 +46,6 @@ public class Equipment
     = new List<RecurringReservationSeries>();
     public ICollection<PurposeAllocation> PurposeAllocations { get; set; }
         = new List<PurposeAllocation>();
+    public ICollection<EquipmentUnit> Units { get; set; }
+    = new List<EquipmentUnit>();
 }
