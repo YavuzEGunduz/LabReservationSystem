@@ -16,6 +16,15 @@
 
 <p>
     <a asp-action="Create" class="btn btn-primary">Yeni Rezervasyon</a>
+
+    @if (ViewBag.ShowPast == true)
+    {
+        <a asp-action="Index" asp-route-showPast="false" class="btn btn-outline-secondary">Geçmişi Gizle</a>
+    }
+    else
+    {
+        <a asp-action="Index" asp-route-showPast="true" class="btn btn-outline-secondary">Geçmişi Göster</a>
+    }
 </p>
 
 <table class="table">
@@ -41,7 +50,7 @@
     <tbody>
         @foreach (var item in Model)
         {
-            <tr>
+            <tr class="@(isManager && item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending ? "table-warning" : "")">
                 <td>@item.Equipment?.Name</td>
 
                 @if (isManager)
@@ -54,9 +63,31 @@
                 <td>@Html.DisplayFor(modelItem => item.Purpose)</td>
                 <td>@item.ProjectTitle</td>
                 <td>@item.ParticipantCount</td>
-                <td>@Html.DisplayFor(modelItem => item.Status)</td>
+                <td>
+                    @if (item.EndTime < DateTime.Now &&
+                        (item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending ||
+                         item.Status == LabReservationSystem.Web.Models.ReservationStatus.Waitlisted))
+                    {
+                        <span class="badge bg-secondary">Süresi Geçti</span>
+                    }
+                    else
+                    {
+                        @Html.DisplayFor(modelItem => item.Status)
+                    }
+                </td>
                 <td>
                     <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+
+                    @if (isManager && item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending)
+                    {
+                        <span> | </span>
+                        <a asp-controller="Planning"
+                           asp-action="Index"
+                           asp-route-equipmentId="@item.EquipmentId"
+                           asp-route-date="@item.StartTime.ToString("yyyy-MM-dd")">
+                            Aynı Günün Taleplerini Planla
+                        </a>
+                    }
                 </td>
             </tr>
         }

@@ -24,7 +24,10 @@ public enum ReservationStatus
     Completed,
 
     [Display(Name = "Gelmedi")]
-    NoShow
+    NoShow,
+
+    [Display(Name = "Mazeretli Gelmedi")]
+    ExcusedNoShow
 }
 
 public enum ReservationPurpose

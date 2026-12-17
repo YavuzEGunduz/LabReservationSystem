@@ -58,4 +58,10 @@ public class Reservation
     public int? RecurringReservationSeriesId { get; set; }
 
     public RecurringReservationSeries? RecurringReservationSeries { get; set; }
+
+    // Rezervasyonun cihaz arızası, bakım veya laboratuvar kapanması nedeniyle iptal edildiğini belirtir.
+    public bool IsSystemCancelled { get; set; }
+
+    // Bu talep sistem tarafından iptal edilen hangi rezervasyonun yerine oluşturuldu?
+    public int? CompensationSourceReservationId { get; set; }
 }

@@ -34,6 +34,13 @@
                                 <a class="nav-link text-dark" asp-controller="Reservations" asp-action="Index">Rezervasyonlar</a>
                             </li>
 
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Notifications" asp-action="Index">Bildirimler</a>
+                                </li>
+                            }
+
                             @if (User.IsInRole("Faculty") || User.IsInRole("Admin") || User.IsInRole("LabManager"))
                             {
                                 <li class="nav-item">
@@ -43,10 +50,15 @@
                                 </li>
                             }
 
+
                             @if (User.IsInRole("Admin") || User.IsInRole("LabManager"))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-controller="Reservations" asp-action="Waitlist">Bekleme Listesi</a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Planning" asp-action="Index">Talep Planlama</a>
                                 </li>
 
                                 <li class="nav-item">
@@ -59,6 +71,17 @@
 
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-controller="MaintenancePeriods" asp-action="Index">Bakım Dönemleri</a>
+                                </li>
+
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-controller="Priority" asp-action="Index">Öncelik Ayarları</a>
+                                    </li>
+                                }
+
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Reports" asp-action="Index">Raporlar</a>
                                 </li>
                             }
                         }

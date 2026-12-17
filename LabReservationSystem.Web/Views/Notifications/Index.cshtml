@@ -1,0 +1,71 @@
+﻿@model IEnumerable<LabReservationSystem.Web.Models.Notification>
+
+@{
+    ViewData["Title"] = "Bildirimler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Bildirimler</h1>
+
+    @if (Model.Any(notification => !notification.IsRead))
+    {
+        <form asp-action="MarkAllRead" method="post">
+            <button type="submit" class="btn btn-outline-primary">Tümünü Okundu İşaretle</button>
+        </form>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz bildiriminiz bulunmuyor.
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var notification in Model)
+        {
+            <div class="list-group-item @(notification.IsRead ? "" : "list-group-item-primary")">
+                <div class="d-flex justify-content-between">
+                    <h5 class="mb-1">
+                        @notification.Title
+
+                        @if (!notification.IsRead)
+                        {
+                            <span class="badge bg-primary">Yeni</span>
+                        }
+                    </h5>
+
+                    <small>@notification.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                </div>
+
+                <p class="mb-2">@notification.Message</p>
+
+                <div class="d-flex gap-2">
+                    @if (notification.Reservation?.Status == LabReservationSystem.Web.Models.ReservationStatus.Waitlisted)
+                    {
+                        <a asp-controller="Reservations" asp-action="OpenSuggestedTime" asp-route-id="@notification.ReservationId" class="btn btn-sm btn-success">
+                            Önerilen Saati Aç
+                        </a>
+                    }
+
+                    @if (notification.ReservationId.HasValue)
+                    {
+                        <a asp-controller="Reservations" asp-action="Details" asp-route-id="@notification.ReservationId" class="btn btn-sm btn-outline-secondary">
+                            Rezervasyonu Görüntüle
+                        </a>
+                    }
+
+                    @if (!notification.IsRead)
+                    {
+                        <form asp-action="MarkRead" method="post">
+                            <input type="hidden" name="id" value="@notification.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Okundu İşaretle</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

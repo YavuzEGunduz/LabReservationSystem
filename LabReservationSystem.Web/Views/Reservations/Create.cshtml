@@ -11,6 +11,10 @@
 <div class="row">
     <div class="col-md-6">
         <form asp-action="Create">
+            @if (ViewBag.SourceReservationId != null)
+            {
+                <input type="hidden" name="sourceReservationId" value="@ViewBag.SourceReservationId" />
+            }
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="form-group mb-3">
@@ -23,19 +27,19 @@
 
             <div class="form-group mb-3">
                 <label asp-for="StartTime" class="control-label">Başlangıç Zamanı</label>
-                <input asp-for="StartTime" class="form-control" type="datetime-local" step="1800" asp-format="{0:yyyy-MM-ddTHH:mm}" readonly />
+                <input asp-for="StartTime" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" type="datetime-local" step="1800" readonly />
                 <span asp-validation-for="StartTime" class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
                 <label asp-for="EndTime" class="control-label">Bitiş Zamanı</label>
-                <input asp-for="EndTime" class="form-control" type="datetime-local" step="1800" asp-format="{0:yyyy-MM-ddTHH:mm}" readonly />
+                <input asp-for="EndTime" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" type="datetime-local" step="1800" readonly />
                 <span asp-validation-for="EndTime" class="text-danger"></span>
                 <a asp-controller="Equipment"
                    asp-action="Details"
                    asp-route-id="@Model.EquipmentId"
                    asp-route-date="@Model.StartTime.ToString("yyyy-MM-dd")"
-                   asp-route-durationMinutes="@((int)(Model.EndTime - Model.StartTime).TotalMinutes)">
+                   asp-route-durationMinutes="@((int)(Model.EndTime - Model.StartTime).TotalMinutes)"> 
                     Zamanı Değiştir
                 </a>
             </div>

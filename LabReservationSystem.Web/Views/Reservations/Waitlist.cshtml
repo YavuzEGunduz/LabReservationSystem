@@ -31,9 +31,11 @@ else
     @foreach (var group in Model)
     {
         <div class="card mb-4">
-            <div class="card-header">
-                <strong>@group.EquipmentName</strong>
-                <span>— @group.Date.ToString("dd.MM.yyyy")</span>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>@group.EquipmentName</strong>
+                    <span>— @group.Date.ToString("dd.MM.yyyy")</span>
+                </div>
             </div>
 
             <div class="card-body">

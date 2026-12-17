@@ -1,0 +1,97 @@
+﻿@model LabReservationSystem.Web.Models.PrioritySettings
+
+@{
+    ViewData["Title"] = "Öncelik Ayarları";
+}
+
+<h1>Öncelik Ayarları</h1>
+
+<p class="text-muted">
+    Bu değerler yeni oluşturulan rezervasyonların öncelik puanında kullanılır.
+</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <h4>Kullanım Amacı</h4>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="ThesisWeight" class="form-label">Tez Çalışması</label>
+            <input asp-for="ThesisWeight" class="form-control" />
+            <span asp-validation-for="ThesisWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="GraduationProjectWeight" class="form-label">Bitirme Projesi</label>
+            <input asp-for="GraduationProjectWeight" class="form-control" />
+            <span asp-validation-for="GraduationProjectWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="ResearchWeight" class="form-label">Araştırma</label>
+            <input asp-for="ResearchWeight" class="form-control" />
+            <span asp-validation-for="ResearchWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="CourseProjectWeight" class="form-label">Ders Projesi</label>
+            <input asp-for="CourseProjectWeight" class="form-control" />
+            <span asp-validation-for="CourseProjectWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="PersonalStudyWeight" class="form-label">Kişisel Çalışma</label>
+            <input asp-for="PersonalStudyWeight" class="form-control" />
+            <span asp-validation-for="PersonalStudyWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="RecurringCourseWeight" class="form-label">Tekrarlanan Ders</label>
+            <input asp-for="RecurringCourseWeight" class="form-control" />
+            <span asp-validation-for="RecurringCourseWeight" class="text-danger"></span>
+        </div>
+    </div>
+
+    <h4>Diğer Kurallar</h4>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="DeadlineProximityWeight" class="form-label">Teslim Tarihi Yakınlığı</label>
+            <input asp-for="DeadlineProximityWeight" class="form-control" />
+            <span asp-validation-for="DeadlineProximityWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="LowUsageWeight" class="form-label">Az Kullanım Avantajı</label>
+            <input asp-for="LowUsageWeight" class="form-control" />
+            <span asp-validation-for="LowUsageWeight" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="NoShowPenalty" class="form-label">Gelmeme Cezası</label>
+            <input asp-for="NoShowPenalty" class="form-control" />
+            <span asp-validation-for="NoShowPenalty" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="alert alert-info">
+        Kritik teslim önceliği +500, sistem iptali telafisi +300 olarak uygulanır.
+        İlk gelen olma yalnızca diğer kriterler eşitse kullanılır.
+    </div>
+
+    <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

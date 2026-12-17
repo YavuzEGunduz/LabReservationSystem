@@ -24,7 +24,7 @@ public class EquipmentController : Controller
             .Include(equipment => equipment.Laboratory)
             .Where(equipment => equipment.Status == EquipmentStatus.Active)
             .OrderBy(equipment => equipment.Name)
-            
+
             .ToListAsync();
 
         return View(equipmentItems);

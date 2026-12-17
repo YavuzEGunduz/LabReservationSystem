@@ -1,0 +1,129 @@
+﻿@model LabReservationSystem.Web.ViewModels.ReservationPlanViewModel
+
+@{
+    ViewData["Title"] = "Talep Planlama";
+}
+
+<h1>Talep Planlama</h1>
+
+<p class="text-muted">
+    Bu ekran yalnızca öneri üretir. Rezervasyonları otomatik olarak onaylamaz.
+</p>
+
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-5">
+        <label class="form-label">Cihaz</label>
+        <select name="equipmentId" class="form-select" asp-items="ViewBag.EquipmentId"></select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Tarih</label>
+        <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Öneri Oluştur</button>
+    </div>
+</form>
+
+@if (Model.EquipmentId != 0)
+{
+    <div class="alert alert-info">
+        <strong>@Model.EquipmentName</strong> — Aktif fiziksel cihaz sayısı: @Model.ActiveUnitCount
+    </div>
+
+    <h2>Yöntem Karşılaştırması</h2>
+
+    <div class="row mb-4">
+        @foreach (var result in Model.Results)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">@result.Name</h5>
+                        <p class="mb-1">Karşılanan talep: @result.AcceptedCount</p>
+                        <p class="mb-1">Karşılama oranı: %@result.AcceptanceRate</p>
+                        <p class="mb-1">Toplam öncelik puanı: @result.TotalScore</p>
+                        <p class="mb-0">Kullanılan cihaz-saat: @result.UsedDeviceHours</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <h2>Talepler</h2>
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="alert alert-secondary">
+            Seçilen cihaz ve tarihte değerlendirilecek talep bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th>Kullanıcı</th>
+                        <th>Saat</th>
+                        <th>Cihaz Adedi</th>
+                        <th>Amaç</th>
+                        <th>Teslim Tarihi</th>
+                        <th>Puan</th>
+                        <th>OR-Tools Önerisi</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var requestItem in Model.Requests)
+                    {
+                        <tr class="@(requestItem.IsRecommended ? "table-success" : "")">
+                            <td>@requestItem.Reservation.User.FullName</td>
+                            <td>
+                                @requestItem.Reservation.StartTime.ToString("HH:mm") -
+                                @requestItem.Reservation.EndTime.ToString("HH:mm")
+                            </td>
+                            <td>@requestItem.Reservation.RequestedUnitCount</td>
+                            <td>@Html.DisplayFor(model => requestItem.Reservation.Purpose)</td>
+                            <td>
+                                @(requestItem.Reservation.Deadline?.ToString("dd.MM.yyyy") ?? "-")
+                            </td>
+                            <td>@requestItem.Reservation.PriorityScore</td>
+                            <td>
+                                @if (requestItem.IsRecommended)
+                                {
+                                    <span class="badge bg-success">Öneriliyor</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Önerilmiyor</span>
+                                }
+
+                                @if (requestItem.IsCritical)
+                                {
+                                    <span class="badge bg-danger">Kritik Teslim</span>
+                                }
+
+                                @if (requestItem.HasCompensation)
+                                {
+                                    <span class="badge bg-warning text-dark">Telafi</span>
+                                }
+
+                                <details class="mt-2">
+                                    <summary>Neden?</summary>
+                                    <small>@requestItem.Reason</small>
+                                </details>
+                            </td>
+                            <td>
+                                <a asp-controller="Reservations" asp-action="Details" asp-route-id="@requestItem.Reservation.Id">
+                                    Detay
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

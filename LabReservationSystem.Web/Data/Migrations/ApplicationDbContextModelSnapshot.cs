@@ -486,6 +486,9 @@ namespace LabReservationSystem.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CompensationSourceReservationId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -504,6 +507,9 @@ namespace LabReservationSystem.Web.Data.Migrations
 
                     b.Property<int>("EquipmentId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsSystemCancelled")
+                        .HasColumnType("bit");
 
                     b.Property<int>("ParticipantCount")
                         .HasColumnType("int");

@@ -1,0 +1,115 @@
+﻿@model LabReservationSystem.Web.ViewModels.ReportViewModel
+
+@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<h1>Raporlar</h1>
+
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label class="form-label">Başlangıç Tarihi</label>
+        <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Bitiş Tarihi</label>
+        <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <div class="col-md-4 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Raporu Getir</button>
+    </div>
+</form>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5>Toplam Talep</h5>
+                <p class="fs-3 mb-0">@Model.TotalRequests</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5>Karşılama Oranı</h5>
+                <p class="fs-3 mb-0">%@Model.FulfillmentRate</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5>Bekleme Listesi</h5>
+                <p class="fs-3 mb-0">@Model.WaitlistedCount</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5>Kullanılan Cihaz-Saat</h5>
+                <p class="fs-3 mb-0">@Model.UsedDeviceHours.ToString("0.##")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2>Talep Durumları</h2>
+
+<table class="table table-bordered mb-4">
+    <thead>
+        <tr>
+            <th>Onaylı</th>
+            <th>Tamamlandı</th>
+            <th>Reddedildi</th>
+            <th>Bekleme Listesinde</th>
+            <th>Gelmedi</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>@Model.ApprovedCount</td>
+            <td>@Model.CompletedCount</td>
+            <td>@Model.RejectedCount</td>
+            <td>@Model.WaitlistedCount</td>
+            <td>@Model.NoShowCount</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Cihaz Kullanımı</h2>
+
+@if (Model.EquipmentUsage.Count == 0)
+{
+    <div class="alert alert-info">
+        Seçilen tarih aralığında kullanım kaydı bulunmuyor.
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Cihaz</th>
+                <th>Rezervasyon Sayısı</th>
+                <th>Cihaz-Saat</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.EquipmentUsage)
+            {
+                <tr>
+                    <td>@item.EquipmentName</td>
+                    <td>@item.ReservationCount</td>
+                    <td>@item.UsedDeviceHours.ToString("0.##")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

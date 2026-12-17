@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using LabReservationSystem.Web.Models;
 using System.Globalization;
+using LabReservationSystem.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var turkishCulture = new CultureInfo("tr-TR");
@@ -20,6 +21,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>( options => options.SignIn.
     .AddRoles<IdentityRole>() 
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<ReservationPlanner>();
 
 var app = builder.Build();
 

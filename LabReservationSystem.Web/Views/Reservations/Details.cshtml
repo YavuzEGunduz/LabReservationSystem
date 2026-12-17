@@ -132,6 +132,16 @@
                 Ders Serisine Git
             </a>
         }
+
+        @if (!isRecurring &&
+            Model.Status == ReservationStatus.Cancelled &&
+            Model.IsSystemCancelled &&
+            Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+        {
+            <a asp-action="OpenCompensationTime" asp-route-id="@Model.Id" class="btn btn-warning">
+                Telafi Saati Seç
+            </a>
+        }
     </div>
 
     @if (isManager && !isRecurring && Model.Status == ReservationStatus.Pending)
@@ -154,6 +164,64 @@
 
             <button type="submit" class="btn btn-danger mt-2">
                 Reject
+            </button>
+        </form>
+    }
+
+    @if (isManager &&
+    !isRecurring &&
+    Model.Status == ReservationStatus.Approved &&
+    Model.EndTime <= DateTime.Now)
+    {
+        <hr />
+
+        <h4>Kullanım Sonucu</h4>
+
+        <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-success" onclick="return confirm('Rezervasyon tamamlandı olarak işaretlensin mi?')">
+                Tamamlandı
+            </button>
+        </form>
+
+        <form asp-action="MarkNoShow" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Kullanıcı gelmedi olarak işaretlensin mi?')">
+                Gelmedi
+            </button>
+        </form>
+    }
+
+    @if (isManager &&
+    !isRecurring &&
+    Model.Status == ReservationStatus.NoShow)
+    {
+        <hr />
+
+        <h4>Mazeret İşlemi</h4>
+
+        <form asp-action="ExcuseNoShow" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-warning" onclick="return confirm('Kullanıcının mazereti kabul edilip gelmeme cezası kaldırılsın mı?')">
+                Mazereti Kabul Et
+            </button>
+        </form>
+    }
+
+    @if (isManager &&
+    !isRecurring &&
+    Model.Status == ReservationStatus.Approved &&
+    Model.EndTime > DateTime.Now)
+    {
+        <hr />
+
+        <h4>Sistem Kaynaklı İptal</h4>
+
+        <form asp-action="SystemCancel" asp-route-id="@Model.Id" method="post">
+            <div class="form-group">
+                <label for="cancellationReason">İptal Nedeni</label>
+                <input type="text" name="cancellationReason" id="cancellationReason" class="form-control" maxlength="400" required />
+            </div>
+
+            <button type="submit" class="btn btn-warning mt-2" onclick="return confirm('Onaylı rezervasyon sistem kaynaklı iptal edilsin mi?')">
+                Sistem Kaynaklı İptal Et
             </button>
         </form>
     }
