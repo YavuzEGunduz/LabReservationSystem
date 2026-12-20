@@ -4,17 +4,25 @@
     ViewData["Title"] = "Tekrarlayan Ders Rezervasyonu";
 }
 
-<h1>Tekrarlayan Ders Rezervasyonu</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yeni Ders Serisi</h1>
+        <p class="page-subtitle">
+            İlk ders tarihinden dönem bitişine kadar her hafta aynı gün ve saatte rezervasyon talepleri oluşturulur.
+        </p>
+    </div>
 
-<p>
-    İlk ders tarihinden dönem bitişine kadar her hafta aynı gün ve saatte rezervasyon talebi oluşturulur.
-</p>
-
-<hr />
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Ders Serilerine Dön
+        </a>
+    </div>
+</div>
 
 <div class="row">
-    <div class="col-md-6">
-        <form asp-action="Create">
+    <div class="col-lg-8">
+        <div class="content-card">
+            <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="form-group mb-3">
@@ -31,7 +39,7 @@
 
             <div class="form-group mb-3">
                 <label asp-for="EquipmentId" class="control-label">Cihaz</label>
-                <select asp-for="EquipmentId" class="form-control" asp-items="ViewBag.EquipmentId">
+                    <select asp-for="EquipmentId" class="form-select" asp-items="ViewBag.EquipmentId">
                     <option value="">Cihaz seçiniz</option>
                 </select>
                 <span asp-validation-for="EquipmentId" class="text-danger"></span>
@@ -72,12 +80,16 @@
                 <small class="form-text text-muted">
                     Her ders için aynı cihaz grubundan kullanılacak fiziksel cihaz sayısıdır.
                 </small>
-
-            <div class="form-group">
-                <input type="submit" value="Seriyi Oluştur" class="btn btn-primary" />
-                <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
             </div>
-        </form>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        Seriyi Oluştur
+                    </button>
+                </div>
+
+            </form>
+        </div>
     </div>
 </div>
 

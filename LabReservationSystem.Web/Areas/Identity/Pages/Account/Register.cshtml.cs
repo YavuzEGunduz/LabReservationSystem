@@ -88,7 +88,7 @@ public class RegisterModel : PageModel
         /// </summary>
         [Required]
         [EmailAddress]
-        [Display(Name = "Email")]
+        [Display(Name = "E-posta")]
         public string Email { get; set; } = default!;
 
         /// <summary>
@@ -96,9 +96,9 @@ public class RegisterModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(100, ErrorMessage = "{0} en az {2}, en fazla {1} karakter olmalıdır.", MinimumLength = 6)]
         [DataType(DataType.Password)]
-        [Display(Name = "Password")]
+        [Display(Name = "Parola")]
         public string Password { get; set; } = default!;
 
         /// <summary>
@@ -106,8 +106,8 @@ public class RegisterModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Display(Name = "Parola (Tekrar)")]
+        [Compare("Password", ErrorMessage = "Parolalar birbiriyle eşleşmiyor.")]
         public string? ConfirmPassword { get; set; }
     }
 

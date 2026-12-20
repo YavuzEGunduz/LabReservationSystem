@@ -66,6 +66,18 @@ public enum EquipmentStatus
     Faulty
 }
 
+public enum ExcuseStatus
+{
+    [Display(Name = "İncelemede")]
+    Pending,
+
+    [Display(Name = "Kabul Edildi")]
+    Accepted,
+
+    [Display(Name = "Reddedildi")]
+    Rejected
+}
+
 public enum NotificationType
 {
     ReservationStatusChanged,

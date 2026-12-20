@@ -4,13 +4,25 @@
     ViewData["Title"] = "Rezervasyon Oluştur";
 }
 
-<h1>Rezervasyon Oluştur</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Rezervasyon Oluştur</h1>
+        <p class="page-subtitle">
+            Seçtiğiniz cihaz ve zaman aralığı için rezervasyon talebinizi oluşturun.
+        </p>
+    </div>
 
-<hr />
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Rezervasyonlarıma Dön
+        </a>
+    </div>
+</div>
 
 <div class="row">
-    <div class="col-md-6">
-        <form asp-action="Create">
+    <div class="col-lg-8">
+        <div class="content-card">
+            <form asp-action="Create">
             @if (ViewBag.SourceReservationId != null)
             {
                 <input type="hidden" name="sourceReservationId" value="@ViewBag.SourceReservationId" />
@@ -19,7 +31,7 @@
 
             <div class="form-group mb-3">
                 <label asp-for="EquipmentId" class="control-label">Cihaz</label>
-                <select asp-for="EquipmentId" class="form-control" asp-items="ViewBag.EquipmentId">
+                    <select asp-for="EquipmentId" class="form-select" asp-items="ViewBag.EquipmentId">
                     <option value="">Cihaz seçiniz</option>
                 </select>
                 <span asp-validation-for="EquipmentId" class="text-danger"></span>
@@ -46,7 +58,7 @@
 
             <div class="form-group mb-3">
                 <label asp-for="Purpose" class="control-label">Kullanım Amacı</label>
-                <select asp-for="Purpose" class="form-control" asp-items="Html.GetEnumSelectList<LabReservationSystem.Web.Models.ReservationPurpose>()"></select>
+                    <select asp-for="Purpose" class="form-select" asp-items="Html.GetEnumSelectList<LabReservationSystem.Web.Models.ReservationPurpose>()"></select>
                 <span asp-validation-for="Purpose" class="text-danger"></span>
             </div>
 
@@ -80,33 +92,39 @@
                 </small>
             </div>
 
-            <div class="form-group">
-                @if (ViewBag.ShowWaitlistConfirmation == true)
-                {
-                    <div class="alert alert-warning">
-                        @ViewBag.WaitlistMessage
-                    </div>
-
-                    @if (ViewBag.SuggestedStart != null)
+                <div class="d-flex flex-wrap gap-2">
+                    @if (ViewBag.ShowWaitlistConfirmation == true)
                     {
-                        <button type="submit" name="suggestedStart" value="@ViewBag.SuggestedStart" class="btn btn-success">
-                            Önerilen Saati Seç
+                        <div class="alert alert-warning w-100">
+                            @ViewBag.WaitlistMessage
+                        </div>
+
+                        @if (ViewBag.SuggestedStart != null)
+                        {
+                            <button type="submit"
+                                    name="suggestedStart"
+                                    value="@ViewBag.SuggestedStart"
+                                    class="btn btn-success">
+                                Önerilen Saati Seç
+                            </button>
+                        }
+
+                        <button type="submit"
+                                name="joinWaitlist"
+                                value="true"
+                                class="btn btn-warning">
+                            Bekleme Listesine Katıl
                         </button>
                     }
-
-                    <button type="submit" name="joinWaitlist" value="true" class="btn btn-warning">
-                        Bekleme Listesine Katıl
-                    </button>
-
-                    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
-                }
-                else
-                {
-                    <input type="submit" value="Talep Oluştur" class="btn btn-primary" />
-                    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
-                }
-            </div>
-        </form>
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary">
+                            Talep Oluştur
+                        </button>
+                    }
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

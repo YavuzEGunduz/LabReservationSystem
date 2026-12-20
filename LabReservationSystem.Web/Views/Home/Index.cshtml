@@ -1,8 +1,317 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model LabReservationSystem.Web.ViewModels.DashboardViewModel?
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
+    bool canCreateSeries = User.IsInRole("Faculty") || canManage;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (!isAuthenticated)
+{
+    <div class="content-card text-center py-5">
+        <h1 class="page-title mb-3">LabRezervasyon</h1>
+        <p class="page-subtitle mx-auto mb-4">
+            Üniversite laboratuvarları ve cihazları için rezervasyon yönetim sistemi.
+        </p>
+
+        <a asp-area="Identity"
+           asp-page="/Account/Login"
+           class="btn btn-primary">
+            Giriş Yap
+        </a>
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Hoş Geldiniz</h1>
+            <p class="page-subtitle">
+                Laboratuvar cihazlarını inceleyebilir, rezervasyon taleplerinizi takip edebilir ve ilgili işlemlere hızlıca ulaşabilirsiniz.
+            </p>
+        </div>
+    </div>
+
+    @if (Model != null)
+    {
+        <h2 class="mb-3">Günlük Durum</h2>
+
+        <div class="summary-grid">
+            <a asp-controller="Reservations" asp-action="Index" asp-route-filter="active" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Onay Bekleyen Talep</div>
+                <div class="summary-value">@Model.PendingCount</div>
+            </a>
+            <a asp-controller="Reservations" asp-action="Index" asp-route-filter="attendance" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Katılım Kontrolü</div>
+                <div class="summary-value">@Model.AttendanceCount</div>
+            </a>
+            <a asp-controller="Reservations" asp-action="Waitlist" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Bekleme Listesi</div>
+                <div class="summary-value">@Model.WaitlistedCount</div>
+            </a>
+            <a asp-controller="RecurringReservationSeries" asp-action="Index" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Onay Bekleyen Ders Serisi</div>
+                <div class="summary-value">@Model.PendingSeriesCount</div>
+            </a>
+            <a asp-controller="Equipment" asp-action="Index" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Aktif Fiziksel Cihaz</div>
+                <div class="summary-value">@Model.ActiveUnitCount</div>
+            </a>
+            <a asp-controller="Laboratories" asp-action="Index" class="summary-card text-decoration-none text-reset">
+                <div class="summary-label">Kullanılamayan Cihaz</div>
+                <div class="summary-value">@Model.UnavailableUnitCount</div>
+            </a>
+        </div>
+
+        <section class="section-card">
+            <div class="section-card-header">Onay Bekleyen Talepler</div>
+            <div class="section-card-body">
+                @if (Model.PendingReservations.Count == 0)
+                {
+                    <p class="text-muted mb-0">Bekleyen talep bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Cihaz</th>
+                                    <th>Talep Sahibi</th>
+                                    <th>Zaman</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PendingReservations)
+                                {
+                                    <tr>
+                                        <td>@item.Equipment.Name</td>
+                                        <td>@item.User.FullName</td>
+                                        <td>@item.StartTime.ToString("dd.MM.yyyy HH:mm") - @item.EndTime.ToString("HH:mm")</td>
+                                        <td><a asp-controller="Reservations" asp-action="Details" asp-route-id="@item.Id">Talebi Değerlendir</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-card-header">İncelenecek Mazeretler (@Model.PendingExcuseCount)</div>
+            <div class="section-card-body">
+                @if (Model.PendingExcuses.Count == 0)
+                {
+                    <p class="text-muted mb-0">İncelenecek mazeret bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Cihaz</th>
+                                    <th>Kullanıcı</th>
+                                    <th>Rezervasyon</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PendingExcuses)
+                                {
+                                    <tr>
+                                        <td>@item.Equipment.Name</td>
+                                        <td>@item.User.FullName</td>
+                                        <td>@item.StartTime.ToString("dd.MM.yyyy HH:mm") - @item.EndTime.ToString("HH:mm")</td>
+                                        <td><a asp-controller="Reservations" asp-action="Details" asp-route-id="@item.Id">Mazereti İncele</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-card-header">Bugünkü Rezervasyonlar</div>
+            <div class="section-card-body">
+                @if (Model.TodayReservations.Count == 0)
+                {
+                    <p class="text-muted mb-0">Bugün onaylı rezervasyon bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Cihaz</th>
+                                    <th>Ayrılan Cihazlar</th>
+                                    <th>Kullanıcı</th>
+                                    <th>Saat</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.TodayReservations)
+                                {
+                                    <tr>
+                                        <td>@item.Equipment.Name</td>
+                                        <td>@(item.AssignedUnits.Count == 0 ? "-" : item.AssignedUnitCodes)</td>
+                                        <td>@item.User.FullName</td>
+                                        <td>@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm")</td>
+                                        <td><a asp-controller="Reservations" asp-action="Details" asp-route-id="@item.Id">Detay</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-card-header">Bugünkü Bakımlar</div>
+            <div class="section-card-body">
+                @if (Model.TodayMaintenancePeriods.Count == 0)
+                {
+                    <p class="text-muted mb-0">Bugün bakım bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Cihaz</th>
+                                    <th>Zaman</th>
+                                    <th>Neden</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.TodayMaintenancePeriods)
+                                {
+                                    <tr>
+                                        <td>@item.Equipment.Name</td>
+                                        <td>@item.StartTime.ToString("dd.MM.yyyy HH:mm") - @item.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td>@(item.Reason ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <h2 class="mb-3">Hızlı İşlemler</h2>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-4">
+            <div class="content-card h-100">
+                <h3 class="h5">Cihazlar</h3>
+                <p class="text-muted">
+                    Cihaz bilgilerini ve uygun rezervasyon saatlerini görüntüleyin.
+                </p>
+                <a asp-controller="Equipment"
+                   asp-action="Index"
+                   class="btn btn-outline-primary">
+                    Cihazları İncele
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-4">
+            <div class="content-card h-100">
+                <h3 class="h5">@(canManage ? "Rezervasyonlar" : "Rezervasyonlarım")</h3>
+                <p class="text-muted">
+                    Rezervasyon taleplerini ve güncel durumlarını takip edin.
+                </p>
+                <a asp-controller="Reservations"
+                   asp-action="Index"
+                   class="btn btn-outline-primary">
+                    Rezervasyonlara Git
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-4">
+            <div class="content-card h-100">
+                <h3 class="h5">Bildirimler</h3>
+                <p class="text-muted">
+                    Onay, red, bekleme listesi ve iptal bildirimlerini inceleyin.
+                </p>
+                <a asp-controller="Notifications"
+                   asp-action="Index"
+                   class="btn btn-outline-primary">
+                    Bildirimleri Gör
+                </a>
+            </div>
+        </div>
+
+        @if (canCreateSeries)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="content-card h-100">
+                    <h3 class="h5">Ders Serileri</h3>
+                    <p class="text-muted">
+                        Haftalık tekrarlanan ders rezervasyonlarını yönetin.
+                    </p>
+                    <a asp-controller="RecurringReservationSeries"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Ders Serilerine Git
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (canManage)
+    {
+        <section class="section-card">
+            <div class="section-card-header">
+                Yönetim İşlemleri
+            </div>
+
+            <div class="section-card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Reservations"
+                       asp-action="Waitlist"
+                       class="btn btn-outline-primary">
+                        Bekleme Listesi
+                    </a>
+
+                    <a asp-controller="Planning"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Talep Planlama
+                    </a>
+
+                    <a asp-controller="Laboratories"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Laboratuvarlar
+                    </a>
+
+                    <a asp-controller="MaintenancePeriods"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Bakım Dönemleri
+                    </a>
+
+                    <a asp-controller="Reports"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Raporlar
+                    </a>
+                </div>
+            </div>
+        </section>
+    }
+}

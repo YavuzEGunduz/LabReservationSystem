@@ -5,52 +5,121 @@
     bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
 }
 
-<h1>Cihazlar</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Cihazlar</h1>
+        <p class="page-subtitle">
+            Laboratuvarlarda bulunan cihazları inceleyebilir ve müsaitlik durumlarına ulaşabilirsiniz.
+        </p>
+    </div>
 
-@if (canManage)
+    @if (canManage)
+    {
+        <div class="page-actions">
+            <a asp-controller="Laboratories" asp-action="Index" class="btn btn-primary">
+                Laboratuvardan Cihaz Ekle
+            </a>
+        </div>
+    }
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
 {
-    <p>
-        <a asp-action="Create" class="btn btn-primary">Yeni Cihaz Ekle</a>
-    </p>
+    <div class="alert alert-success" role="alert">
+        @successMessage
+    </div>
 }
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Ad</th>
-            <th>Kod</th>
-            <th>Laboratuvar</th>
-            <th>Kapasite</th>
-            <th>Azami Süre</th>
-            <th>Haftalık Sınır</th>
-            <th>Durum</th>
-            <th></th>
-        </tr>
-    </thead>
+@if (!Model.Any())
+{
+    <div class="empty-state">
+        Sistemde görüntülenecek aktif cihaz bulunmuyor.
+    </div>
+}
+else if (canManage)
+{
+    <div class="content-card">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Cihaz</th>
+                        <th>Kod</th>
+                        <th>Laboratuvar</th>
+                        <th>Fiziksel Cihaz</th>
+                        <th>Azami Süre</th>
+                        <th>Haftalık Sınır</th>
+                        <th>Durum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        int activeUnitCount = item.Units.Count(unit => unit.Status == EquipmentStatus.Active);
 
-    <tbody>
+                        <tr>
+                            <td><strong>@item.Name</strong></td>
+                            <td>@item.Code</td>
+                            <td>@item.Laboratory?.Name</td>
+                            <td>@activeUnitCount aktif / @item.Units.Count toplam</td>
+                            <td>@item.MaxReservationMinutes dakika</td>
+                            <td>@item.WeeklyUserQuotaHours saat</td>
+                            <td>
+                                <span class="status-badge status-success">Aktif</span>
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+                                <span> | </span>
+                                <a asp-action="Edit" asp-route-id="@item.Id">Düzenle</a>
+                                <span> | </span>
+                                <a asp-action="Delete" asp-route-id="@item.Id">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="equipment-grid">
         @foreach (var item in Model)
         {
-            <tr>
-                <td>@item.Name</td>
-                <td>@item.Code</td>
-                <td>@item.Laboratory?.Name</td>
-                <td>@item.Capacity</td>
-                <td>@item.MaxReservationMinutes dakika</td>
-                <td>@item.WeeklyUserQuotaHours saat</td>
-                <td>@item.Status</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+            int activeUnitCount = item.Units.Count(unit => unit.Status == EquipmentStatus.Active);
 
-                    @if (canManage)
-                    {
-                        <span> | </span>
-                        <a asp-action="Edit" asp-route-id="@item.Id">Düzenle</a>
-                        <span> | </span>
-                        <a asp-action="Delete" asp-route-id="@item.Id">Sil</a>
-                    }
-                </td>
-            </tr>
+            <article class="equipment-card">
+                <div class="equipment-image d-flex align-items-center justify-content-center">
+                    <span style="font-size: 4rem; color: #6d8194;">⚙</span>
+                </div>
+
+                <div class="equipment-card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h2 class="equipment-card-title">@item.Name</h2>
+                        <span class="status-badge status-success">Aktif</span>
+                    </div>
+
+                    <div class="equipment-card-meta">
+                        @item.Laboratory?.Name · Kod: @item.Code
+                    </div>
+
+                    <p>
+                        @(string.IsNullOrWhiteSpace(item.Description)
+                            ? "Bu cihaz için açıklama bulunmuyor."
+                            : item.Description)
+                    </p>
+
+                    <div class="equipment-card-meta">
+                        Kullanılabilir fiziksel cihaz: <strong>@activeUnitCount</strong><br />
+                        Azami rezervasyon: <strong>@item.MaxReservationMinutes dakika</strong>
+                    </div>
+
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-primary w-100">
+                        Cihazı İncele
+                    </a>
+                </div>
+            </article>
         }
-    </tbody>
-</table>
+    </div>
+}

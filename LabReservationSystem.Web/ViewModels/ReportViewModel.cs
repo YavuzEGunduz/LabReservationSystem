@@ -20,7 +20,15 @@ public class ReportViewModel
 
     public decimal FulfillmentRate { get; set; }
 
-    public decimal UsedDeviceHours { get; set; }
+    public decimal ReservedDeviceHours { get; set; }
+
+    public decimal CompletedDeviceHours { get; set; }
+
+    public decimal NoShowDeviceHours { get; set; }
+
+    public int SystemCancelledCount { get; set; }
+
+    public int UserCancelledCount { get; set; }
 
     public List<EquipmentReportItem> EquipmentUsage { get; set; } = new();
 }
@@ -31,5 +39,7 @@ public class EquipmentReportItem
 
     public int ReservationCount { get; set; }
 
-    public decimal UsedDeviceHours { get; set; }
+    public decimal ReservedDeviceHours { get; set; }
+
+    public decimal CompletedDeviceHours { get; set; }
 }

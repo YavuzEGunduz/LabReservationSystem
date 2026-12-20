@@ -51,6 +51,7 @@ public class PriorityController : Controller
             currentSettings.DeadlineProximityWeight = settings.DeadlineProximityWeight;
             currentSettings.LowUsageWeight = settings.LowUsageWeight;
             currentSettings.NoShowPenalty = settings.NoShowPenalty;
+            currentSettings.LateCancellationPenalty = settings.LateCancellationPenalty;
             currentSettings.UpdatedAt = DateTime.UtcNow;
         }
 

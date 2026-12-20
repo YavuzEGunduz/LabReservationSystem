@@ -62,6 +62,14 @@ public class PlanningController : Controller
             .Where(reservation => reservation.EquipmentId == equipment.Id && reservation.Status == ReservationStatus.Approved && reservation.StartTime < dayEnd && reservation.EndTime > selectedDate)
             .ToListAsync();
 
+        var requestUserIds = requests.Select(request => request.UserId).Distinct().ToList();
+        var userApprovedReservations = await _context.Reservations
+            .Where(reservation => requestUserIds.Contains(reservation.UserId) &&
+                                  reservation.Status == ReservationStatus.Approved &&
+                                  reservation.StartTime < dayEnd &&
+                                  reservation.EndTime > selectedDate)
+            .ToListAsync();
+
         var maintenancePeriods = await _context.MaintenancePeriods
             .Where(period => period.EquipmentId == equipment.Id && !period.IsCancelled && period.StartTime < dayEnd && period.EndTime > selectedDate)
             .ToListAsync();
@@ -71,9 +79,9 @@ public class PlanningController : Controller
             .ToList();
 
         var activeUnitCount = equipment.Units.Count(unit => unit.Status == EquipmentStatus.Active);
-        var firstComeResult = _planner.CreateFirstComePlan(availableRequests, approvedReservations, activeUnitCount);
-        var priorityResult = _planner.CreatePriorityPlan(availableRequests, approvedReservations, activeUnitCount);
-        var orToolsResult = _planner.CreateOrToolsPlan(availableRequests, approvedReservations, activeUnitCount);
+        var firstComeResult = _planner.CreateFirstComePlan(availableRequests, approvedReservations, activeUnitCount, userApprovedReservations);
+        var priorityResult = _planner.CreatePriorityPlan(availableRequests, approvedReservations, activeUnitCount, userApprovedReservations);
+        var orToolsResult = _planner.CreateOrToolsPlan(availableRequests, approvedReservations, activeUnitCount, userApprovedReservations);
 
         var model = new ReservationPlanViewModel
         {

@@ -6,15 +6,20 @@ using LabReservationSystem.Web.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using LabReservationSystem.Web.ViewModels;
+using LabReservationSystem.Web.Services;
 
 [Authorize]
 public class EquipmentController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ReservationDisruptionService _disruptionService;
 
-    public EquipmentController(ApplicationDbContext context)
+    public EquipmentController(
+        ApplicationDbContext context,
+        ReservationDisruptionService disruptionService)
     {
         _context = context;
+        _disruptionService = disruptionService;
     }
 
     // GET: EQUIPMENTS
@@ -22,9 +27,12 @@ public class EquipmentController : Controller
     {
         var equipmentItems = await _context.Equipment
             .Include(equipment => equipment.Laboratory)
-            .Where(equipment => equipment.Status == EquipmentStatus.Active)
+            .Include(equipment => equipment.Units)
+            .Where(equipment => equipment.Status == EquipmentStatus.Active &&
+                                equipment.Laboratory.IsActive &&
+                                equipment.Laboratory.Building != null &&
+                                equipment.Laboratory.Building.IsActive)
             .OrderBy(equipment => equipment.Name)
-
             .ToListAsync();
 
         return View(equipmentItems);
@@ -40,9 +48,9 @@ public class EquipmentController : Controller
 
         var equipment = await _context.Equipment
             .Include(equipment => equipment.Laboratory)
+                .ThenInclude(laboratory => laboratory.Building)
             .Include(equipment => equipment.Units)
             .FirstOrDefaultAsync(equipment => equipment.Id == id);
-
 
         if (equipment == null)
         {
@@ -77,15 +85,16 @@ public class EquipmentController : Controller
             .ToListAsync();
 
         var slots = new List<AvailabilitySlotViewModel>();
-        var openingTime = selectedDate.AddHours(8);
-        var closingTime = selectedDate.AddHours(20);
+        var openingTime = selectedDate.Add(equipment.OpeningTime);
+        var closingTime = selectedDate.Add(equipment.ClosingTime);
+        var isLocationOpen = equipment.Laboratory.IsActive && equipment.Laboratory.Building is { IsActive: true };
 
         for (var slotStart = openingTime; slotStart < closingTime; slotStart = slotStart.AddMinutes(30))
         {
             var slotEnd = slotStart.AddMinutes(selectedDuration);
             var status = AvailabilitySlotStatus.Available;
 
-            if (slotStart <= DateTime.Now || slotEnd > closingTime || equipment.Status != EquipmentStatus.Active || activeUnitCount == 0 || selectedUnitCount > activeUnitCount)
+            if (slotStart <= DateTime.Now || slotEnd > closingTime || !isLocationOpen || equipment.Status != EquipmentStatus.Active || activeUnitCount == 0 || selectedUnitCount > activeUnitCount)
             {
                 status = AvailabilitySlotStatus.Unavailable;
             }
@@ -237,14 +246,39 @@ public class EquipmentController : Controller
             return RedirectToAction(nameof(Details), new { id = unit.EquipmentId });
         }
 
+        var previousStatus = unit.Status;
+
         unit.AssetCode = assetCode;
         unit.SerialNumber = string.IsNullOrWhiteSpace(serialNumber) ? null : serialNumber.Trim();
         unit.Status = status;
         unit.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
+        var replacedCount = 0;
+        var cancelledCount = 0;
+        if (previousStatus == EquipmentStatus.Active && status != EquipmentStatus.Active)
+        {
+            var statusText = status switch
+            {
+                EquipmentStatus.Faulty => "arızalı",
+                EquipmentStatus.Maintenance => "bakımda",
+                EquipmentStatus.OutOfService => "hizmet dışı",
+                _ => "kullanılamaz"
+            };
+
+            var reason = $"{unit.AssetCode} envanter kodlu fiziksel cihaz {statusText} durumuna alındı.";
+            if (!string.IsNullOrWhiteSpace(unit.Notes))
+            {
+                reason += " " + unit.Notes;
+            }
+
+            (replacedCount, cancelledCount) = await _disruptionService.ReplaceUnitAsync(unit, reason);
+        }
+
         await _context.SaveChangesAsync();
 
-        TempData["UnitSuccess"] = "Fiziksel cihaz bilgileri güncellendi.";
+        TempData["UnitSuccess"] = replacedCount == 0 && cancelledCount == 0
+            ? "Fiziksel cihaz bilgileri güncellendi. Etkilenen onaylı rezervasyon bulunmuyor."
+            : $"Fiziksel cihaz bilgileri güncellendi. {replacedCount} rezervasyona başka cihaz ayrıldı, boş cihaz bulunamayan {cancelledCount} rezervasyon iptal edildi.";
         return RedirectToAction(nameof(Details), new { id = unit.EquipmentId });
     }
 
@@ -279,14 +313,17 @@ public class EquipmentController : Controller
     // POST: EQUIPMENTS/Create
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    [Authorize(Roles = "Admin,LabManager")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Code,Description,Capacity,MaxReservationMinutes,WeeklyUserQuotaHours,Status,LaboratoryId")] Equipment equipment, int initialUnitCount)
+    public async Task<IActionResult> Create([Bind("Id,Name,Code,Description,Capacity,MaxReservationMinutes,WeeklyUserQuotaHours,OpeningTime,ClosingTime,Status,LaboratoryId")] Equipment equipment, int initialUnitCount)
     {
 
         ModelState.Remove(nameof(Equipment.Laboratory));
 
         equipment.Code = equipment.Code?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        ValidateOperatingHours(equipment);
 
         if (initialUnitCount < 1 || initialUnitCount > 100)
         {
@@ -327,6 +364,7 @@ public class EquipmentController : Controller
     }
 
     // GET: EQUIPMENTS/Edit/5
+    [Authorize(Roles = "Admin,LabManager")]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null)
@@ -355,11 +393,12 @@ public class EquipmentController : Controller
     // POST: EQUIPMENTS/Edit/5
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    [Authorize(Roles = "Admin,LabManager")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
-      int id,
-      [Bind("Id,Name,Code,Description,Capacity,MaxReservationMinutes,WeeklyUserQuotaHours,Status,LaboratoryId")]
+          int id,
+      [Bind("Id,Name,Code,Description,Capacity,MaxReservationMinutes,WeeklyUserQuotaHours,OpeningTime,ClosingTime,Status,LaboratoryId")]
     Equipment equipment)
     {
         if (id != equipment.Id)
@@ -368,13 +407,34 @@ public class EquipmentController : Controller
         }
 
         ModelState.Remove(nameof(Equipment.Laboratory));
+        ValidateOperatingHours(equipment);
 
         if (ModelState.IsValid)
         {
             try
             {
+                var previousStatus = await _context.Equipment
+                    .AsNoTracking()
+                    .Where(existing => existing.Id == equipment.Id)
+                    .Select(existing => existing.Status)
+                    .FirstOrDefaultAsync();
+
                 _context.Update(equipment);
+
+                var cancelledCount = 0;
+                if (previousStatus == EquipmentStatus.Active && equipment.Status != EquipmentStatus.Active)
+                {
+                    cancelledCount = await _disruptionService.CancelForEquipmentAsync(
+                        equipment.Id,
+                        $"{equipment.Name} cihaz grubu {equipment.Status} durumuna alındı.");
+                }
+
                 await _context.SaveChangesAsync();
+
+                if (cancelledCount > 0)
+                {
+                    TempData["SuccessMessage"] = $"Cihaz grubu güncellendi. {cancelledCount} onaylı rezervasyon sistem kaynaklı iptal edildi.";
+                }
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -459,6 +519,19 @@ public class EquipmentController : Controller
         await _context.SaveChangesAsync();
 
         return RedirectToAction("Details", "Laboratories", new { id = laboratoryId });
+    }
+
+    private void ValidateOperatingHours(Equipment equipment)
+    {
+        if (equipment.ClosingTime <= equipment.OpeningTime)
+        {
+            ModelState.AddModelError(nameof(Equipment.ClosingTime), "Kapanış saati açılış saatinden sonra olmalıdır.");
+        }
+
+        if (equipment.OpeningTime.TotalMinutes % 30 != 0 || equipment.ClosingTime.TotalMinutes % 30 != 0)
+        {
+            ModelState.AddModelError(nameof(Equipment.OpeningTime), "Çalışma saatleri 30 dakikalık aralıklara uygun olmalıdır.");
+        }
     }
 
     private bool EquipmentExists(int? id)

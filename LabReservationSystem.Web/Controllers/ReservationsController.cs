@@ -7,26 +7,37 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using LabReservationSystem.Web.ViewModels;
+using LabReservationSystem.Web.Services;
+using System.Data;
+using Microsoft.Data.SqlClient;
 
 [Authorize]
 public class ReservationsController : Controller
 {
+    private const int PageSize = 25;
+    private static readonly TimeSpan LateCancellationWindow = TimeSpan.FromHours(3);
+
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly EquipmentUnitAssignmentService _assignmentService;
 
-    public ReservationsController( ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public ReservationsController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        EquipmentUnitAssignmentService assignmentService)
     {
         _context = context;
         _userManager = userManager;
+        _assignmentService = assignmentService;
     }
 
     // GET: RESERVATIONS
-    // GET: RESERVATIONS
-    public async Task<IActionResult> Index(bool showPast = false)
+    public async Task<IActionResult> Index(string filter = "active", ReservationStatus? status = null, string? search = null, int? equipmentId = null, int? laboratoryId = null, ReservationPurpose? purpose = null, DateTime? startDate = null, DateTime? endDate = null, bool systemCancelledOnly = false, int pageNumber = 1)
     {
         var reservations = _context.Reservations
             .Include(reservation => reservation.Equipment)
             .Include(reservation => reservation.User)
+            .Include(reservation => reservation.AssignedUnits)
             .Where(reservation => !reservation.RecurringReservationSeriesId.HasValue)
             .AsQueryable();
 
@@ -44,27 +55,164 @@ public class ReservationsController : Controller
             reservations = reservations.Where(reservation => reservation.UserId == currentUserId);
         }
 
-        ViewBag.ShowPast = showPast;
+        var currentTime = DateTime.Now;
+        var attendanceCutoff = currentTime.AddHours(-24);
+        var selectedFilter = (filter ?? "active").ToLowerInvariant();
 
-        if (!showPast)
+        if (selectedFilter is not ("active" or "attendance" or "history"))
         {
-            reservations = reservations.Where(reservation => reservation.EndTime >= DateTime.Now);
+            selectedFilter = "active";
         }
 
-        if (canManage)
+        if (!canManage && selectedFilter == "attendance")
         {
-            return View(await reservations
+            selectedFilter = "active";
+        }
+
+        ViewBag.Filter = selectedFilter;
+        ViewBag.ActiveCount = await reservations.CountAsync(reservation =>
+            ((reservation.Status == ReservationStatus.Pending || reservation.Status == ReservationStatus.Waitlisted) &&
+             reservation.StartTime > currentTime) ||
+            (reservation.Status == ReservationStatus.Approved &&
+             (canManage ? reservation.EndTime > currentTime : true)));
+        ViewBag.AttendanceCount = canManage
+            ? await reservations.CountAsync(reservation =>
+                reservation.Status == ReservationStatus.Approved &&
+                reservation.EndTime <= currentTime &&
+                reservation.EndTime > attendanceCutoff)
+            : 0;
+        ViewBag.HistoryCount = await reservations.CountAsync(reservation =>
+            reservation.Status == ReservationStatus.Completed ||
+            reservation.Status == ReservationStatus.NoShow ||
+            reservation.Status == ReservationStatus.ExcusedNoShow ||
+            reservation.Status == ReservationStatus.Rejected ||
+            reservation.Status == ReservationStatus.Cancelled ||
+            ((reservation.Status == ReservationStatus.Pending || reservation.Status == ReservationStatus.Waitlisted) &&
+             reservation.StartTime <= currentTime));
+
+        ViewBag.HistoryStatusOptions = new SelectList(new[]
+        {
+            new { Value = ReservationStatus.Completed.ToString(), Text = "Tamamlandı" },
+            new { Value = ReservationStatus.NoShow.ToString(), Text = "Gelmedi" },
+            new { Value = ReservationStatus.ExcusedNoShow.ToString(), Text = "Mazeretli Gelmedi" },
+            new { Value = ReservationStatus.Rejected.ToString(), Text = "Reddedildi" },
+            new { Value = ReservationStatus.Cancelled.ToString(), Text = "İptal Edildi" }
+        }, "Value", "Text", status?.ToString());
+
+        switch (selectedFilter)
+        {
+            case "attendance":
+                reservations = reservations.Where(reservation =>
+                    reservation.Status == ReservationStatus.Approved &&
+                    reservation.EndTime <= currentTime &&
+                    reservation.EndTime > attendanceCutoff);
+                break;
+
+            case "history":
+                reservations = reservations.Where(reservation =>
+                    reservation.Status == ReservationStatus.Completed ||
+                    reservation.Status == ReservationStatus.NoShow ||
+                    reservation.Status == ReservationStatus.ExcusedNoShow ||
+                    reservation.Status == ReservationStatus.Rejected ||
+                    reservation.Status == ReservationStatus.Cancelled ||
+                    ((reservation.Status == ReservationStatus.Pending || reservation.Status == ReservationStatus.Waitlisted) &&
+                     reservation.StartTime <= currentTime));
+
+                if (status.HasValue)
+                {
+                    reservations = reservations.Where(reservation => reservation.Status == status.Value);
+                }
+                break;
+
+            default:
+                reservations = reservations.Where(reservation =>
+                    ((reservation.Status == ReservationStatus.Pending || reservation.Status == ReservationStatus.Waitlisted) &&
+                     reservation.StartTime > currentTime) ||
+                    (reservation.Status == ReservationStatus.Approved &&
+                     (canManage ? reservation.EndTime > currentTime : true)));
+                break;
+        }
+
+        if (canManage && !string.IsNullOrWhiteSpace(search))
+        {
+            var searchText = search.Trim();
+            reservations = reservations.Where(reservation =>
+                reservation.User.FullName.Contains(searchText) ||
+                (reservation.User.Email != null && reservation.User.Email.Contains(searchText)) ||
+                (reservation.User.StudentNumber != null && reservation.User.StudentNumber.Contains(searchText)));
+        }
+
+        if (equipmentId.HasValue)
+        {
+            reservations = reservations.Where(reservation => reservation.EquipmentId == equipmentId.Value);
+        }
+
+        if (laboratoryId.HasValue)
+        {
+            reservations = reservations.Where(reservation => reservation.Equipment.LaboratoryId == laboratoryId.Value);
+        }
+
+        if (purpose.HasValue)
+        {
+            reservations = reservations.Where(reservation => reservation.Purpose == purpose.Value);
+        }
+
+        if (startDate.HasValue)
+        {
+            var rangeStart = startDate.Value.Date;
+            reservations = reservations.Where(reservation => reservation.StartTime >= rangeStart);
+        }
+
+        if (endDate.HasValue)
+        {
+            var rangeEnd = endDate.Value.Date.AddDays(1);
+            reservations = reservations.Where(reservation => reservation.StartTime < rangeEnd);
+        }
+
+        if (selectedFilter == "history" && systemCancelledOnly)
+        {
+            reservations = reservations.Where(reservation => reservation.IsSystemCancelled);
+        }
+
+        var totalCount = await reservations.CountAsync();
+        var pageCount = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        var currentPage = Math.Clamp(pageNumber, 1, pageCount);
+
+        ViewBag.Search = search;
+        ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+        ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+        ViewBag.SystemCancelledOnly = systemCancelledOnly;
+        ViewBag.TotalCount = totalCount;
+        ViewBag.PageCount = pageCount;
+        ViewBag.CurrentPage = currentPage;
+        ViewBag.PurposeFilter = purpose;
+        ViewBag.EquipmentOptions = new SelectList(
+            await _context.Equipment.OrderBy(equipment => equipment.Name)
+                .Select(equipment => new { equipment.Id, Text = equipment.Code + " - " + equipment.Name })
+                .ToListAsync(), "Id", "Text", equipmentId);
+        ViewBag.LaboratoryOptions = new SelectList(
+            await _context.Laboratories.OrderBy(laboratory => laboratory.Name)
+                .Select(laboratory => new { laboratory.Id, laboratory.Name })
+                .ToListAsync(), "Id", "Name", laboratoryId);
+
+        var orderedReservations = selectedFilter switch
+        {
+            "history" => reservations
+                .OrderByDescending(reservation => reservation.StartTime),
+            "attendance" => reservations
+                .OrderBy(reservation => reservation.EndTime),
+            _ => reservations
                 .OrderBy(reservation => reservation.Status == ReservationStatus.Pending ? 0 : 1)
                 .ThenBy(reservation => reservation.Equipment.Name)
-                .ThenBy(reservation => reservation.StartTime.Date)
                 .ThenBy(reservation => reservation.StartTime)
                 .ThenByDescending(reservation => reservation.PriorityScore)
                 .ThenBy(reservation => reservation.CreatedAt)
-                .ToListAsync());
-        }
+        };
 
-        return View(await reservations
-            .OrderByDescending(reservation => reservation.CreatedAt)
+        return View(await orderedReservations
+            .ThenBy(reservation => reservation.Id)
+            .Skip((currentPage - 1) * PageSize)
+            .Take(PageSize)
             .ToListAsync());
     }
 
@@ -75,6 +223,7 @@ public class ReservationsController : Controller
         var waitingReservations = await _context.Reservations
             .Include(reservation => reservation.User)
             .Include(reservation => reservation.Equipment)
+                .ThenInclude(equipment => equipment.Units)
             .Include(reservation => reservation.WaitlistEntry)
             .Where(reservation => reservation.Status == ReservationStatus.Waitlisted && reservation.WaitlistEntry != null && reservation.WaitlistEntry.IsActive)
             .ToListAsync();
@@ -144,6 +293,7 @@ public class ReservationsController : Controller
         var reservation = await _context.Reservations 
             .Include(reservation => reservation.Equipment) 
             .Include(reservation => reservation.User) 
+            .Include(reservation => reservation.AssignedUnits)
             .FirstOrDefaultAsync( reservation => reservation.Id == id);
 
         if (reservation == null)
@@ -190,7 +340,10 @@ public class ReservationsController : Controller
         }
 
         var equipmentOptions = _context.Equipment
-            .Where(equipment => equipment.Status == EquipmentStatus.Active)
+            .Where(equipment => equipment.Status == EquipmentStatus.Active &&
+                                equipment.Laboratory.IsActive &&
+                                equipment.Laboratory.Building != null &&
+                                equipment.Laboratory.Building.IsActive)
             .OrderBy(equipment => equipment.Name)
             .Select(equipment => new
             {
@@ -344,6 +497,8 @@ public class ReservationsController : Controller
 
             var equipment = await _context.Equipment
                 .Include(equipment => equipment.Units)
+                .Include(equipment => equipment.Laboratory)
+                    .ThenInclude(laboratory => laboratory.Building)
                 .FirstOrDefaultAsync(equipment => equipment.Id == reservation.EquipmentId);
 
             if (equipment == null)
@@ -355,6 +510,22 @@ public class ReservationsController : Controller
                 if (equipment.Status != EquipmentStatus.Active)
                 {
                     ModelState.AddModelError(nameof(Reservation.EquipmentId), "Seçilen cihaz kullanıma açık değildir.");
+                }
+
+                if (!equipment.Laboratory.IsActive || equipment.Laboratory.Building is not { IsActive: true })
+                {
+                    ModelState.AddModelError(nameof(Reservation.EquipmentId), "Cihazın bulunduğu bina veya laboratuvar kullanıma açık değildir.");
+                }
+
+                var openingDateTime = reservation.StartTime.Date.Add(equipment.OpeningTime);
+                var closingDateTime = reservation.StartTime.Date.Add(equipment.ClosingTime);
+
+                if (reservation.StartTime < openingDateTime ||
+                    reservation.EndTime > closingDateTime ||
+                    reservation.EndTime.Date != reservation.StartTime.Date)
+                {
+                    ModelState.AddModelError(nameof(Reservation.StartTime),
+                        $"Bu cihaz yalnızca {equipment.OpeningTime:hh\\:mm} - {equipment.ClosingTime:hh\\:mm} saatleri arasında rezerve edilebilir.");
                 }
 
                 var activeUnitCount = equipment.Units.Count(unit => unit.Status == EquipmentStatus.Active);
@@ -518,7 +689,10 @@ public class ReservationsController : Controller
             }
 
             var equipmentOptions = _context.Equipment
-                .Where(equipment => equipment.Status == EquipmentStatus.Active)
+                .Where(equipment => equipment.Status == EquipmentStatus.Active &&
+                                    equipment.Laboratory.IsActive &&
+                                    equipment.Laboratory.Building != null &&
+                                    equipment.Laboratory.Building.IsActive)
                 .OrderBy(equipment => equipment.Name)
                 .Select(equipment => new
                 {
@@ -557,24 +731,54 @@ public class ReservationsController : Controller
                 return RedirectToAction("Details", "RecurringReservationSeries", new { id = reservation.RecurringReservationSeriesId.Value });
             }
 
+            if (reservation.StartTime <= DateTime.Now)
+            {
+                TempData["ErrorMessage"] = "Başlangıç zamanı geçmiş rezervasyonlar iptal edilemez.";
+                return RedirectToAction(nameof(Details), new { id = reservation.Id });
+            }
+
             if (reservation.Status != ReservationStatus.Pending && reservation.Status != ReservationStatus.Waitlisted && reservation.Status != ReservationStatus.Approved)
             {
                 TempData["ErrorMessage"] = "Bu rezervasyon artık iptal edilemez.";
                 return RedirectToAction(nameof(Details), new { id = reservation.Id });
             }
 
+            var wasApproved = reservation.Status == ReservationStatus.Approved;
+            var isLateCancellation = wasApproved && reservation.StartTime <= DateTime.Now.Add(LateCancellationWindow);
+
             reservation.Status = ReservationStatus.Cancelled;
             reservation.DecisionAt = DateTime.UtcNow;
             reservation.DecisionNote = "Kullanıcı tarafından iptal edildi.";
+
+            if (isLateCancellation)
+            {
+                reservation.DecisionNote = "Kullanıcı tarafından başlangıca 3 saatten az kala iptal edildi.";
+                var currentUser = await _userManager.GetUserAsync(User);
+
+                if (currentUser != null)
+                {
+                    currentUser.LateCancellationCount++;
+                }
+            }
+
             var waitlistEntry = await _context.WaitlistEntries
-        .FirstOrDefaultAsync(entry => entry.ReservationId == reservation.Id && entry.IsActive);
+                .FirstOrDefaultAsync(entry => entry.ReservationId == reservation.Id && entry.IsActive);
 
             if (waitlistEntry != null)
             {
                 waitlistEntry.IsActive = false;
             }
+
             await _context.SaveChangesAsync();
 
+            if (wasApproved)
+            {
+                await NotifyAvailableCapacityAsync(reservation);
+            }
+
+            TempData["SuccessMessage"] = isLateCancellation
+                ? "Rezervasyon iptal edildi. Geç iptal nedeniyle sonraki taleplerinizin öncelik puanı düşecektir."
+                : "Rezervasyon iptal edildi.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -583,9 +787,28 @@ public class ReservationsController : Controller
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Approve(int id)
         {
+            try
+            {
+                return await ApproveReservationAsync(id);
+            }
+            //İki yetkili aynı anda onaylarsa SQL Server birini geri çevirir, ona tekrar denemesi söylenir.
+            catch (Exception exception) when (exception is DbUpdateConcurrencyException || exception.GetBaseException() is SqlException { Number: 1205 })
+            {
+                TempData["ErrorMessage"] = "Bu sırada başka bir yetkili işlem yaptı. Güncel durumu kontrol edip tekrar deneyin.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
+        private async Task<IActionResult> ApproveReservationAsync(int id)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
             var reservation = await _context.Reservations
                 .Include(reservation => reservation.Equipment)
                     .ThenInclude(equipment => equipment.Units)
+                .Include(reservation => reservation.Equipment)
+                    .ThenInclude(equipment => equipment.Laboratory)
+                        .ThenInclude(laboratory => laboratory.Building)
                 .FirstOrDefaultAsync(reservation => reservation.Id == id);
 
             if (reservation == null)
@@ -599,12 +822,44 @@ public class ReservationsController : Controller
                 return RedirectToAction("Details", "RecurringReservationSeries", new { id = reservation.RecurringReservationSeriesId.Value });
             }
 
+            if (reservation.StartTime <= DateTime.Now)
+            {
+                TempData["ErrorMessage"] = "Başlangıç zamanı geçmiş rezervasyon talepleri onaylanamaz.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             var wasWaitlisted = reservation.Status == ReservationStatus.Waitlisted;
 
             if (reservation.Status != ReservationStatus.Pending &&
                 reservation.Status != ReservationStatus.Waitlisted)
             {
                 TempData["ErrorMessage"] = "Bu rezervasyon talebi artık onaylanamaz.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (reservation.Equipment.Status != EquipmentStatus.Active ||
+                !reservation.Equipment.Laboratory.IsActive ||
+                reservation.Equipment.Laboratory.Building is not { IsActive: true })
+            {
+                TempData["ErrorMessage"] = "Cihazın bulunduğu bina veya laboratuvar kullanıma açık değildir.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var daysSinceMonday = ((int)reservation.StartTime.DayOfWeek + 6) % 7;
+            var weekStart = reservation.StartTime.Date.AddDays(-daysSinceMonday);
+            var weekEnd = weekStart.AddDays(7);
+            var usedWeeklyHours = await _context.Reservations
+                .Where(existing => existing.Id != reservation.Id &&
+                                   existing.UserId == reservation.UserId &&
+                                   existing.EquipmentId == reservation.EquipmentId &&
+                                   (existing.Status == ReservationStatus.Approved || existing.Status == ReservationStatus.Completed) &&
+                                   existing.StartTime < weekEnd && existing.EndTime > weekStart)
+                .SumAsync(existing => (double?)(EF.Functions.DateDiffMinute(existing.StartTime, existing.EndTime))) ?? 0;
+            var requestedHours = (reservation.EndTime - reservation.StartTime).TotalHours;
+
+            if (usedWeeklyHours / 60d + requestedHours > reservation.Equipment.WeeklyUserQuotaHours)
+            {
+                TempData["ErrorMessage"] = "Bu talep onaylandığında kullanıcının haftalık cihaz kullanım sınırı aşılacaktır.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -627,9 +882,18 @@ public class ReservationsController : Controller
             var activeUnitCount = reservation.Equipment.Units.Count(unit => unit.Status == EquipmentStatus.Active);
             var hasReservationConflict = approvedUnitCount + reservation.RequestedUnitCount > activeUnitCount;
 
-            if (hasMaintenanceConflict || hasReservationConflict)
+            var hasUserConflict = await _context.Reservations.AnyAsync(other =>
+                other.Id != reservation.Id &&
+                other.UserId == reservation.UserId &&
+                other.Status == ReservationStatus.Approved &&
+                other.StartTime < reservation.EndTime &&
+                other.EndTime > reservation.StartTime);
+
+            if (hasMaintenanceConflict || hasReservationConflict || hasUserConflict)
             {
-                TempData["ErrorMessage"] = "Bu zaman aralığında cihaz uygun olmadığı için talep onaylanamadı.";
+                TempData["ErrorMessage"] = hasUserConflict
+                    ? "Kullanıcının aynı zaman aralığında başka bir onaylı rezervasyonu bulunmaktadır."
+                    : "Bu zaman aralığında cihaz uygun olmadığı için talep onaylanamadı.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -638,6 +902,7 @@ public class ReservationsController : Controller
             reservation.Status = ReservationStatus.Approved;
             reservation.DecisionAt = decisionTime;
             reservation.DecisionNote = "Talep onaylandı.";
+            await _assignmentService.AssignAsync(reservation.EquipmentId, new List<Reservation> { reservation });
 
             var currentWaitlistEntry = await _context.WaitlistEntries
                 .FirstOrDefaultAsync(entry => entry.ReservationId == reservation.Id && entry.IsActive);
@@ -677,7 +942,7 @@ public class ReservationsController : Controller
             _context.Notifications.Add(new Notification
             {
                 Title = "Rezervasyon Onaylandı",
-                Message = $"{reservation.Equipment.Name} cihazı için oluşturduğunuz rezervasyon talebi onaylandı.",
+                Message = $"{reservation.Equipment.Name} cihazı için oluşturduğunuz rezervasyon talebi onaylandı. Size ayrılan cihazlar: {reservation.AssignedUnitCodes}",
                 Type = NotificationType.ReservationStatusChanged,
                 UserId = reservation.UserId,
                 ReservationId = reservation.Id
@@ -712,6 +977,8 @@ public class ReservationsController : Controller
             }
 
             await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
 
             TempData["SuccessMessage"] = "Rezervasyon talebi onaylandı.";
             return wasWaitlisted ? RedirectToAction(nameof(Waitlist)) : RedirectToAction(nameof(Details), new { id });
@@ -767,6 +1034,12 @@ public class ReservationsController : Controller
             {
                 TempData["ErrorMessage"] = "Bu rezervasyon bir ders serisine aittir. İşlem seri üzerinden yapılmalıdır.";
                 return RedirectToAction("Details", "RecurringReservationSeries", new { id = reservation.RecurringReservationSeriesId.Value });
+            }
+
+            if (reservation.StartTime <= DateTime.Now)
+            {
+                TempData["ErrorMessage"] = "Başlangıç zamanı geçmiş rezervasyon talepleri reddedilemez.";
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             var wasWaitlisted = reservation.Status == ReservationStatus.Waitlisted;
@@ -896,10 +1169,25 @@ public class ReservationsController : Controller
                 return RedirectToAction(nameof(Details), new { id });
             }
 
+            if (reservation.EndTime <= DateTime.Now.AddHours(-24))
+            {
+                TempData["ErrorMessage"] = "Katılım kontrol süresi dolduğu için rezervasyon artık gelmedi olarak işaretlenemez.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             reservation.Status = ReservationStatus.NoShow;
             reservation.DecisionAt = DateTime.UtcNow;
             reservation.DecisionNote = "Kullanıcı rezervasyonuna gelmedi.";
             reservation.User.NoShowCount++;
+
+            _context.Notifications.Add(new Notification
+            {
+                Title = "Rezervasyona Gelmediniz",
+                Message = $"{reservation.StartTime:dd.MM.yyyy HH:mm} rezervasyonunuza gelmediğiniz işaretlendi. Geçerli bir mazeretiniz varsa rezervasyon detayından bildirebilirsiniz.",
+                Type = NotificationType.ReservationStatusChanged,
+                UserId = reservation.UserId,
+                ReservationId = reservation.Id
+            });
 
             await _context.SaveChangesAsync();
 
@@ -931,6 +1219,20 @@ public class ReservationsController : Controller
             reservation.DecisionAt = DateTime.UtcNow;
             reservation.DecisionNote = "Kullanıcının gelmeme mazereti kabul edildi.";
 
+            if (reservation.ExcuseText != null)
+            {
+                reservation.ExcuseStatus = ExcuseStatus.Accepted;
+            }
+
+            _context.Notifications.Add(new Notification
+            {
+                Title = "Mazeretiniz Kabul Edildi",
+                Message = $"{reservation.StartTime:dd.MM.yyyy HH:mm} rezervasyonu için mazeretiniz kabul edildi ve gelmeme cezası kaldırıldı.",
+                Type = NotificationType.ReservationStatusChanged,
+                UserId = reservation.UserId,
+                ReservationId = reservation.Id
+            });
+
             if (reservation.User.NoShowCount > 0)
             {
                 reservation.User.NoShowCount--;
@@ -939,6 +1241,81 @@ public class ReservationsController : Controller
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Mazeret kabul edildi ve gelmeme cezası kaldırıldı.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitExcuse(int id, string excuseText)
+        {
+            var currentUserId = _userManager.GetUserId(User);
+            var reservation = await _context.Reservations
+                .Include(reservation => reservation.Equipment)
+                .FirstOrDefaultAsync(reservation => reservation.Id == id && reservation.UserId == currentUserId);
+
+            if (reservation == null)
+            {
+                return NotFound();
+            }
+
+            if (reservation.Status != ReservationStatus.NoShow || reservation.ExcuseStatus.HasValue)
+            {
+                TempData["ErrorMessage"] = "Bu rezervasyon için mazeret bildirilemez.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (string.IsNullOrWhiteSpace(excuseText) || excuseText.Trim().Length > 1000)
+            {
+                TempData["ErrorMessage"] = "Mazeret açıklaması 1 ile 1000 karakter arasında olmalıdır.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            reservation.ExcuseText = excuseText.Trim();
+            reservation.ExcuseStatus = ExcuseStatus.Pending;
+            reservation.ExcuseSubmittedAt = DateTime.UtcNow;
+
+            await AddManagerNotificationsAsync(
+                "Mazeret Bildirildi",
+                $"{reservation.Equipment.Name} cihazının {reservation.StartTime:dd.MM.yyyy HH:mm} rezervasyonu için mazeret bildirildi.",
+                reservation.Id);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Mazeretiniz incelenmek üzere gönderildi.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin,LabManager")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RejectExcuse(int id)
+        {
+            var reservation = await _context.Reservations.FindAsync(id);
+
+            if (reservation == null)
+            {
+                return NotFound();
+            }
+
+            if (reservation.Status != ReservationStatus.NoShow || reservation.ExcuseStatus != ExcuseStatus.Pending)
+            {
+                TempData["ErrorMessage"] = "İncelenmeyi bekleyen bir mazeret bulunmuyor.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            reservation.ExcuseStatus = ExcuseStatus.Rejected;
+
+            _context.Notifications.Add(new Notification
+            {
+                Title = "Mazeretiniz Reddedildi",
+                Message = $"{reservation.StartTime:dd.MM.yyyy HH:mm} rezervasyonu için bildirdiğiniz mazeret kabul edilmedi.",
+                Type = NotificationType.ReservationStatusChanged,
+                UserId = reservation.UserId,
+                ReservationId = reservation.Id
+            });
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Mazeret reddedildi.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -1043,10 +1420,68 @@ public class ReservationsController : Controller
             });
         }
 
+    //İptalle yer açılınca bekleme listesindeki uygun ilk talep yetkililere haber verilir.
+    private async Task NotifyAvailableCapacityAsync(Reservation cancelledReservation)
+    {
+        var now = DateTime.Now;
+        var waitingReservations = await _context.Reservations
+            .Include(reservation => reservation.Equipment)
+            .Where(reservation => reservation.EquipmentId == cancelledReservation.EquipmentId &&
+                                  reservation.Status == ReservationStatus.Waitlisted &&
+                                  reservation.StartTime > now &&
+                                  reservation.StartTime < cancelledReservation.EndTime &&
+                                  reservation.EndTime > cancelledReservation.StartTime)
+            .OrderByDescending(reservation => reservation.PriorityScore)
+            .ThenBy(reservation => reservation.CreatedAt)
+            .ToListAsync();
+
+        foreach (var waitingReservation in waitingReservations)
+        {
+            if (await IsRecommendedWaitlistRequestAsync(waitingReservation))
+            {
+                await AddManagerNotificationsAsync(
+                    "Bekleme Listesi İçin Kapasite Açıldı",
+                    $"{waitingReservation.Equipment.Name} cihazında {waitingReservation.StartTime:dd.MM.yyyy HH:mm} - {waitingReservation.EndTime:HH:mm} aralığı açıldı. Sıradaki talep bekleme listesinden onaylanabilir.",
+                    waitingReservation.Id);
+                await _context.SaveChangesAsync();
+                return;
+            }
+        }
+    }
+
+    private async Task AddManagerNotificationsAsync(string title, string message, int reservationId)
+    {
+        var admins = await _userManager.GetUsersInRoleAsync("Admin");
+        var labManagers = await _userManager.GetUsersInRoleAsync("LabManager");
+
+        foreach (var managerId in admins.Concat(labManagers).Select(manager => manager.Id).Distinct())
+        {
+            _context.Notifications.Add(new Notification
+            {
+                Title = title,
+                Message = message,
+                Type = NotificationType.General,
+                UserId = managerId,
+                ReservationId = reservationId
+            });
+        }
+    }
+
     private async Task<DateTime?> FindNearestAvailableTimeAsync(int equipmentId, DateTime requestedStart, TimeSpan duration, int requestedUnitCount)
     {
-        var activeUnitCount = await _context.EquipmentUnits
-    .CountAsync(unit => unit.EquipmentId == equipmentId && unit.Status == EquipmentStatus.Active);
+        var equipment = await _context.Equipment
+            .Include(item => item.Units)
+            .Include(item => item.Laboratory)
+                .ThenInclude(laboratory => laboratory.Building)
+            .FirstOrDefaultAsync(item => item.Id == equipmentId);
+
+        if (equipment == null || equipment.Status != EquipmentStatus.Active ||
+            !equipment.Laboratory.IsActive || equipment.Laboratory.Building is not { IsActive: true })
+        {
+            return null;
+        }
+
+        var activeUnitCount = equipment.Units.Count(unit => unit.Status == EquipmentStatus.Active);
 
         if (requestedUnitCount > activeUnitCount)
         {
@@ -1054,7 +1489,7 @@ public class ReservationsController : Controller
         }
 
         var searchStart = requestedStart.AddMinutes(30);
-        var searchEnd = searchStart.Date.AddDays(7).AddHours(20);
+        var searchEnd = searchStart.Date.AddDays(8).Add(equipment.ClosingTime);
 
         var approvedReservations = await _context.Reservations
             .Where(reservation => reservation.EquipmentId == equipmentId &&
@@ -1074,8 +1509,8 @@ public class ReservationsController : Controller
 
         while (candidateStart < searchEnd)
         {
-            var openingTime = candidateStart.Date.AddHours(8);
-            var closingTime = candidateStart.Date.AddHours(20);
+            var openingTime = candidateStart.Date.Add(equipment.OpeningTime);
+            var closingTime = candidateStart.Date.Add(equipment.ClosingTime);
             var candidateEnd = candidateStart.Add(duration);
 
             if (candidateStart < openingTime)
@@ -1086,7 +1521,7 @@ public class ReservationsController : Controller
 
             if (candidateEnd > closingTime)
             {
-                candidateStart = candidateStart.Date.AddDays(1).AddHours(8);
+                candidateStart = candidateStart.Date.AddDays(1).Add(equipment.OpeningTime);
                 continue;
             }
 
@@ -1162,6 +1597,7 @@ public class ReservationsController : Controller
         }
 
         var noShowPenalty = user.NoShowCount * settings.NoShowPenalty;
+        var lateCancellationPenalty = user.LateCancellationCount * settings.LateCancellationPenalty;
         var isCriticalDeadline = reservation.Deadline.HasValue && (reservation.Deadline.Value.Date - DateTime.Today).Days <= 1;
         decimal priorityTierScore = 0;
 
@@ -1174,7 +1610,7 @@ public class ReservationsController : Controller
             priorityTierScore = 300;
         }
 
-        var totalScore = priorityTierScore + purposeScore + deadlineScore + usageScore - noShowPenalty;
+        var totalScore = priorityTierScore + purposeScore + deadlineScore + usageScore - noShowPenalty - lateCancellationPenalty;
 
         return Math.Max(0, decimal.Round(totalScore, 2));
     }

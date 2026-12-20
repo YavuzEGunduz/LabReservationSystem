@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LabReservationSystem.Web.Models;
 using LabReservationSystem.Web.Data;
+using LabReservationSystem.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace LabReservationSystem.Web.Controllers;
@@ -11,10 +12,12 @@ namespace LabReservationSystem.Web.Controllers;
 public class BuildingsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ReservationDisruptionService _disruptionService;
 
-    public BuildingsController(ApplicationDbContext context)
+    public BuildingsController(ApplicationDbContext context, ReservationDisruptionService disruptionService)
     {
         _context = context;
+        _disruptionService = disruptionService;
     }
 
     // GET: BUILDINGS
@@ -90,17 +93,43 @@ public class BuildingsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Code,Description,IsActive,Laboratories")] Building building)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Code,Description,IsActive,Laboratories")] Building building, bool confirmClosure = false)
     {
         if (id != building.Id)
         {
             return NotFound();
         }
 
+        var cancelClosureReservations = false;
+        var affectedLaboratoryIds = new List<int>();
+
+        if (ModelState.IsValid && !building.IsActive &&
+            await _context.Building.AnyAsync(existing => existing.Id == building.Id && existing.IsActive))
+        {
+            affectedLaboratoryIds = await _context.Laboratories
+                .Where(laboratory => laboratory.BuildingId == building.Id)
+                .Select(laboratory => laboratory.Id)
+                .ToListAsync();
+            var affectedCount = await _disruptionService.CountForLaboratoriesAsync(affectedLaboratoryIds);
+
+            if (affectedCount > 0 && !confirmClosure)
+            {
+                ViewBag.AffectedReservationCount = affectedCount;
+                ModelState.AddModelError(string.Empty, $"Bina kapatılırsa {affectedCount} onaylı rezervasyon iptal edilecek. Devam etmek için aşağıdaki kutuyu işaretleyin.");
+            }
+
+            cancelClosureReservations = affectedCount > 0;
+        }
+
         if (ModelState.IsValid)
         {
             try
             {
+                if (cancelClosureReservations)
+                {
+                    await _disruptionService.CancelForLaboratoriesAsync(affectedLaboratoryIds, $"{building.Name} kullanıma kapatıldı.");
+                }
+
                 _context.Update(building);
                 await _context.SaveChangesAsync();
             }

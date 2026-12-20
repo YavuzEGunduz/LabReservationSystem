@@ -4,7 +4,23 @@
     ViewData["Title"] = "Bina Detayı";
 }
 
-<h1>Bina Detayı</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Name</h1>
+        <p class="page-subtitle">
+            Bina bilgilerini ve binaya bağlı laboratuvarları görüntüleyebilirsiniz.
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+            Düzenle
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Binalara Dön
+        </a>
+    </div>
+</div>
 
 @if (TempData["ErrorMessage"] is string errorMessage)
 {
@@ -13,74 +29,94 @@
     </div>
 }
 
-<div>
-    <h4>Bina</h4>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
+<div class="content-card mb-4">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Bina Kodu</div>
+            <div class="detail-value">@Model.Code</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Code)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Code)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Durum</div>
+            <div class="detail-value">
+                @if (Model.IsActive)
+                {
+                    <span class="status-badge status-success">Aktif</span>
+                }
+                else
+                {
+                    <span class="status-badge status-secondary">Pasif</span>
+                }
+            </div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Laboratuvar Sayısı</div>
+            <div class="detail-value">@Model.Laboratories.Count</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.IsActive)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.IsActive)
-        </dd>
-    </dl>
+        <div class="detail-item">
+            <div class="detail-label">Açıklama</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)
+            </div>
+        </div>
+    </div>
 </div>
 
-<h4>Laboratuvarlar</h4>
+<section class="section-card">
+    <div class="section-card-header">
+        Laboratuvarlar
+    </div>
 
-@if (Model.Laboratories.Count == 0)
-{
-    <p class="text-muted">Bu binaya bağlı laboratuvar bulunmuyor.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Laboratuvar</th>
-                <th>Konum/Oda</th>
-                <th>Durum</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var laboratory in Model.Laboratories.OrderBy(laboratory => laboratory.Name))
-            {
-                <tr>
-                    <td>@laboratory.Name</td>
-                    <td>@laboratory.Location</td>
-                    <td>@(laboratory.IsActive ? "Aktif" : "Pasif")</td>
-                    <td>
-                        <a asp-controller="Laboratories" asp-action="Details" asp-route-id="@laboratory.Id">Detay</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+    <div class="section-card-body">
+        @if (!Model.Laboratories.Any())
+        {
+            <div class="empty-state">
+                Bu binaya bağlı laboratuvar bulunmuyor.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Laboratuvar</th>
+                            <th>Konum / Oda</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
 
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Düzenle</a> |
-    <a asp-action="Index">Listeye Dön</a>
-</div>
+                    <tbody>
+                        @foreach (var laboratory in Model.Laboratories.OrderBy(laboratory => laboratory.Name))
+                        {
+                            <tr>
+                                <td><strong>@laboratory.Name</strong></td>
+                                <td>@laboratory.Location</td>
+                                <td>
+                                    @if (laboratory.IsActive)
+                                    {
+                                        <span class="status-badge status-success">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge status-secondary">Pasif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Laboratories"
+                                       asp-action="Details"
+                                       asp-route-id="@laboratory.Id">
+                                        Detay
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

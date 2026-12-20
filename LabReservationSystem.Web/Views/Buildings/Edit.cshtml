@@ -1,49 +1,77 @@
 @model LabReservationSystem.Web.Models.Building
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Binayı Düzenle";
 }
 
-<h1>Edit</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Binayı Düzenle</h1>
+        <p class="page-subtitle">
+            Bina bilgilerini ve kullanım durumunu güncelleyebilirsiniz.
+        </p>
+    </div>
 
-<h4>Building</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="form-group">
-                <label asp-for="Name" class="control-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Code" class="control-label"></label>
-                <input asp-for="Code" class="form-control" />
-                <span asp-validation-for="Code" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="IsActive" class="control-label"></label>
-                <input asp-for="IsActive" class="form-check-input" />
-                <span asp-validation-for="IsActive" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
-            </div>
-        </form>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Binalara Dön
+        </a>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="content-card">
+            <form asp-action="Edit">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Bina Adı</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Code" class="form-label">Bina Kodu</label>
+                    <input asp-for="Code" class="form-control" />
+                    <span asp-validation-for="Code" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">Açıklama</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Aktif</label>
+                    <span asp-validation-for="IsActive" class="text-danger"></span>
+                </div>
+
+                @if (ViewBag.AffectedReservationCount != null)
+                {
+                    <div class="alert alert-warning">
+                        <div class="form-check">
+                            <input type="checkbox" name="confirmClosure" value="true" id="confirmClosure" class="form-check-input" />
+                            <label for="confirmClosure" class="form-check-label">
+                                @ViewBag.AffectedReservationCount onaylı rezervasyonun iptal edilmesini ve kullanıcılara bildirim gönderilmesini onaylıyorum.
+                            </label>
+                        </div>
+                    </div>
+                }
+
+                <button type="submit" class="btn btn-primary">
+                    Değişiklikleri Kaydet
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

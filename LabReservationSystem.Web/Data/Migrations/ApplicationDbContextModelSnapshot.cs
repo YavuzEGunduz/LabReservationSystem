@@ -22,6 +22,21 @@ namespace LabReservationSystem.Web.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("EquipmentUnitReservation", b =>
+                {
+                    b.Property<int>("AssignedUnitsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReservationsId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AssignedUnitsId", "ReservationsId");
+
+                    b.HasIndex("ReservationsId");
+
+                    b.ToTable("ReservationUnits", (string)null);
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -48,6 +63,9 @@ namespace LabReservationSystem.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("LateCancellationCount")
+                        .HasColumnType("int");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
@@ -102,6 +120,43 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("LabReservationSystem.Web.Models.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RecordName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("LabReservationSystem.Web.Models.Building", b =>
                 {
                     b.Property<int>("Id")
@@ -146,6 +201,9 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<TimeSpan>("ClosingTime")
+                        .HasColumnType("time");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -165,6 +223,9 @@ namespace LabReservationSystem.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeSpan>("OpeningTime")
+                        .HasColumnType("time");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -353,6 +414,9 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Property<int>("GraduationProjectWeight")
                         .HasColumnType("int");
 
+                    b.Property<int>("LateCancellationPenalty")
+                        .HasColumnType("int");
+
                     b.Property<int>("LowUsageWeight")
                         .HasColumnType("int");
 
@@ -508,6 +572,16 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.Property<int>("EquipmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ExcuseStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExcuseSubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExcuseText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<bool>("IsSystemCancelled")
                         .HasColumnType("bit");
 
@@ -527,6 +601,9 @@ namespace LabReservationSystem.Web.Data.Migrations
 
                     b.Property<int?>("RecurringReservationSeriesId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("RequestedUnitCount")
                         .ValueGeneratedOnAdd()
@@ -723,6 +800,21 @@ namespace LabReservationSystem.Web.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("EquipmentUnitReservation", b =>
+                {
+                    b.HasOne("LabReservationSystem.Web.Models.EquipmentUnit", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedUnitsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LabReservationSystem.Web.Models.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LabReservationSystem.Web.Models.Equipment", b =>

@@ -64,4 +64,23 @@ public class Reservation
 
     // Bu talep sistem tarafından iptal edilen hangi rezervasyonun yerine oluşturuldu?
     public int? CompensationSourceReservationId { get; set; }
+
+    //Onay anında rezervasyona verilen fiziksel cihazlar.
+    public ICollection<EquipmentUnit> AssignedUnits { get; set; }
+        = new List<EquipmentUnit>();
+
+    public string AssignedUnitCodes => string.Join(", ", AssignedUnits
+        .Select(unit => unit.AssetCode)
+        .OrderBy(code => code));
+
+    //Gelinmeyen rezervasyon için öğrencinin yazdığı mazeret.
+    [StringLength(1000)]
+    public string? ExcuseText { get; set; }
+
+    public ExcuseStatus? ExcuseStatus { get; set; }
+
+    public DateTime? ExcuseSubmittedAt { get; set; }
+
+    //Hatırlatma iki kere gitmesin diye gönderilme zamanı tutulur.
+    public DateTime? ReminderSentAt { get; set; }
 }

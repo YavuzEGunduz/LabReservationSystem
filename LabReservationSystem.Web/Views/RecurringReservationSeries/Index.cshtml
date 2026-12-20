@@ -1,99 +1,104 @@
 @model IEnumerable<LabReservationSystem.Web.Models.RecurringReservationSeries>
 
 @{
-    ViewData["Title"] = "Tekrarlayan Ders Rezervasyonları";
+    ViewData["Title"] = "Ders Serileri";
     bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
 }
 
-<h1>Tekrarlayan Ders Rezervasyonları</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Ders Serileri</h1>
+        <p class="page-subtitle">
+            Haftalık olarak tekrarlanan ders rezervasyonlarını oluşturabilir ve takip edebilirsiniz.
+        </p>
+    </div>
 
-<p>
-    <a asp-action="Create">Yeni Ders Serisi</a>
-</p>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            Yeni Ders Serisi
+        </a>
+    </div>
+</div>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.CourseName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CourseCode)
-            </th>
+@if (!Model.Any())
+{
+    <div class="empty-state">
+        Gösterilecek ders rezervasyon serisi bulunmuyor.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Ders</th>
 
-            @if (canManage)
-            {
-                <th>Öğretim Üyesi</th>
-            }
+                    @if (canManage)
+                    {
+                        <th>Öğretim Üyesi</th>
+                    }
 
-            <th>Cihaz</th>
+                    <th>Cihaz</th>
+                    <th>İlk Ders</th>
+                    <th>Seri Bitişi</th>
+                    <th>Süre</th>
+                    <th>Cihaz Adedi</th>
+                    <th>Katılımcı</th>
+                    <th>Oturum Sayısı</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
 
-            <th>
-                @Html.DisplayNameFor(model => model.FirstStartTime)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EndDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DurationMinutes)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ParticipantCount)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Status)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CreatedAt)
-            </th>
-            <th>Rezervasyon Sayısı</th>
-            <th></th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CourseName)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CourseCode)
-                </td>
-
-                @if (canManage)
+            <tbody>
+                @foreach (var item in Model)
                 {
-                    <td>@item.FacultyUser?.FullName</td>
+                    string statusClass = item.Status switch
+                    {
+                        ReservationStatus.Approved or ReservationStatus.Completed => "status-success",
+                        ReservationStatus.Pending or ReservationStatus.Waitlisted => "status-warning",
+                        ReservationStatus.Rejected => "status-danger",
+                        _ => "status-secondary"
+                    };
+
+                    <tr>
+                        <td>
+                            <strong>@item.CourseName</strong><br />
+                            <small class="text-muted">
+                                @(string.IsNullOrWhiteSpace(item.CourseCode) ? "Ders kodu yok" : item.CourseCode)
+                            </small>
+                        </td>
+
+                        @if (canManage)
+                        {
+                            <td>
+                                @(string.IsNullOrWhiteSpace(item.FacultyUser?.FullName)
+                                    ? item.FacultyUser?.Email
+                                    : item.FacultyUser.FullName)
+                            </td>
+                        }
+
+                        <td>@item.Equipment?.Name</td>
+                        <td>@item.FirstStartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.EndDate.ToString("dd.MM.yyyy")</td>
+                        <td>@item.DurationMinutes dakika</td>
+                        <td>@item.RequestedUnitCount</td>
+                        <td>@item.ParticipantCount</td>
+                        <td>@item.Reservations.Count</td>
+                        <td>
+                            <span class="status-badge @statusClass">
+                                @Html.DisplayFor(modelItem => item.Status)
+                            </span>
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id">
+                                Detay
+                            </a>
+                        </td>
+                    </tr>
                 }
-
-                <td>@item.Equipment?.Name</td>
-
-                <td>
-                    @Html.DisplayFor(modelItem => item.FirstStartTime)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.EndDate)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.DurationMinutes)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ParticipantCount)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Status)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CreatedAt)
-                </td>
-                <td>
-                    @item.Reservations.Count
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+            </tbody>
+        </table>
+    </div>
+}

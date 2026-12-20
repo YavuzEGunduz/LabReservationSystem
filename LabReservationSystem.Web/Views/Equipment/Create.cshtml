@@ -1,80 +1,139 @@
 @model LabReservationSystem.Web.Models.Equipment
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Yeni Cihaz";
 }
 
-<h1>Create</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yeni Cihaz</h1>
+        <p class="page-subtitle">
+            Seçilen laboratuvara yeni bir cihaz grubu ve başlangıç fiziksel cihazlarını ekleyin.
+        </p>
+    </div>
 
-<h4>Equipment</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-            <div class="form-group">
-                <label asp-for="Name" class="control-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Code" class="control-label"></label>
-                <input asp-for="Code" class="form-control" />
-                <span asp-validation-for="Code" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label for="initialUnitCount" class="control-label">İlk Fiziksel Cihaz Adedi</label>
-                <input type="number" id="initialUnitCount" name="initialUnitCount" value="1" min="1" max="100" class="form-control" required />
-                <span class="text-danger">@Html.ValidationMessage("initialUnitCount")</span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Capacity" class="control-label"></label>
-                <input asp-for="Capacity" class="form-control" />
-                <span asp-validation-for="Capacity" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="MaxReservationMinutes" class="control-label"></label>
-                <input asp-for="MaxReservationMinutes" class="form-control" />
-                <span asp-validation-for="MaxReservationMinutes" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="WeeklyUserQuotaHours" class="control-label"></label>
-                <input asp-for="WeeklyUserQuotaHours" class="form-control" />
-                <span asp-validation-for="WeeklyUserQuotaHours" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <select asp-for="Status" asp-items="Html.GetEnumSelectList<EquipmentStatus>()" class="form-select">
-                </select>
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label class="control-label">Laboratuvar</label>
-                <input type="text" value="@ViewBag.LaboratoryName" class="form-control" readonly />
-                <input type="hidden" asp-for="LaboratoryId" />
-            </div>
-
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
+    <div class="page-actions">
+        <a asp-controller="Laboratories"
+           asp-action="Details"
+           asp-route-id="@Model.LaboratoryId"
+           class="btn btn-outline-secondary">
+            Laboratuvara Dön
+        </a>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="content-card">
+            <form asp-action="Create">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Cihaz Adı</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Code" class="form-label">Cihaz Kodu</label>
+                    <input asp-for="Code" class="form-control" />
+                    <span asp-validation-for="Code" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="initialUnitCount" class="form-label">
+                        İlk Fiziksel Cihaz Adedi
+                    </label>
+                    <input type="number"
+                           id="initialUnitCount"
+                           name="initialUnitCount"
+                           value="1"
+                           min="1"
+                           max="100"
+                           class="form-control"
+                           required />
+                    <span class="text-danger">
+                        @Html.ValidationMessage("initialUnitCount")
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">Açıklama</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Capacity" class="form-label">
+                        Tek Cihazın Kullanım Kapasitesi
+                    </label>
+                    <input asp-for="Capacity" class="form-control" />
+                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                    <div class="form-text">
+                        Bir fiziksel cihazı aynı anda kullanabilecek kişi sayısıdır.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="MaxReservationMinutes" class="form-label">
+                        Azami Rezervasyon Süresi
+                    </label>
+                    <input asp-for="MaxReservationMinutes" class="form-control" />
+                    <span asp-validation-for="MaxReservationMinutes" class="text-danger"></span>
+                    <div class="form-text">Dakika olarak giriniz.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="WeeklyUserQuotaHours" class="form-label">
+                        Kullanıcı Başına Haftalık Sınır
+                    </label>
+                    <input asp-for="WeeklyUserQuotaHours" class="form-control" />
+                    <span asp-validation-for="WeeklyUserQuotaHours" class="text-danger"></span>
+                    <div class="form-text">Saat olarak giriniz.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="OpeningTime" class="form-label">Kullanım Başlangıç Saati</label>
+                        <input asp-for="OpeningTime" type="time" step="1800" asp-format="{0:hh\:mm}" class="form-control" required />
+                        <span asp-validation-for="OpeningTime" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ClosingTime" class="form-label">Kullanım Bitiş Saati</label>
+                        <input asp-for="ClosingTime" type="time" step="1800" asp-format="{0:hh\:mm}" class="form-control" required />
+                        <span asp-validation-for="ClosingTime" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Status" class="form-label">Durum</label>
+                    <select asp-for="Status"
+                            asp-items="Html.GetEnumSelectList<EquipmentStatus>()"
+                            class="form-select">
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Laboratuvar</label>
+                    <input type="text"
+                           value="@ViewBag.LaboratoryName"
+                           class="form-control"
+                           readonly />
+                    <input type="hidden" asp-for="LaboratoryId" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Cihazı Kaydet
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

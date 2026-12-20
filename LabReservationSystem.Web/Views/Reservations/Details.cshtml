@@ -2,12 +2,45 @@
 @using LabReservationSystem.Web.Models
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Rezervasyon Detayı";
     bool isManager = User.IsInRole("Admin") || User.IsInRole("LabManager");
+    bool isOwner = Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    bool isLateCancellation = Model.Status == ReservationStatus.Approved && Model.StartTime <= DateTime.Now.AddHours(3);
+    string cancelMessage = isLateCancellation
+        ? "Başlangıca 3 saatten az kaldı. İptal ederseniz öncelik puanınız düşecek. Devam edilsin mi?"
+        : "Rezervasyonu iptal etmek istediğinize emin misiniz?";
     bool isRecurring = Model.RecurringReservationSeriesId.HasValue;
-}
+    bool isExpiredRequest = Model.StartTime <= DateTime.Now &&
+        (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Waitlisted);
+    bool isWaitingForResult = Model.EndTime <= DateTime.Now &&
+        Model.Status == ReservationStatus.Approved;
 
-<h1>Details</h1>
+    string statusClass = isExpiredRequest
+        ? "status-secondary"
+        : isWaitingForResult
+            ? "status-warning"
+            : Model.Status switch
+            {
+                ReservationStatus.Approved or ReservationStatus.Completed => "status-success",
+                ReservationStatus.Pending or ReservationStatus.Waitlisted => "status-warning",
+                ReservationStatus.Rejected or ReservationStatus.NoShow => "status-danger",
+                _ => "status-secondary"
+            };
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Rezervasyon Detayı</h1>
+        <p class="page-subtitle">
+            Rezervasyon bilgilerini ve talebin güncel durumunu görüntüleyebilirsiniz.
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Rezervasyonlara Dön
+        </a>
+    </div>
+</div>
 
 @if (TempData["ErrorMessage"] != null)
 {
@@ -16,119 +49,139 @@
     </div>
 }
 
-<div>
-    <h4>Reservation</h4>
-    <hr />
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
 
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.StartTime)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.StartTime)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.EndTime)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.EndTime)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Purpose)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Purpose)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.ProjectTitle)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.ProjectTitle)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Deadline)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Deadline)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.ParticipantCount)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.ParticipantCount)
-        </dd>
-
-        <dt class="col-sm-2">
-            İstenen Cihaz Adedi
-        </dt>
-        <dd class="col-sm-10">
-            @Model.RequestedUnitCount
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Status)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Status)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.DecisionNote)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.DecisionNote)
-        </dd>
-
-        <dt class="col-sm-2">
-            Equipment
-        </dt>
-        <dd class="col-sm-10">
-            @Model.Equipment?.Name
-        </dd>
+<div class="content-card mb-4">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Cihaz</div>
+            <div class="detail-value">@Model.Equipment?.Name</div>
+        </div>
 
         @if (isManager)
         {
-            <dt class="col-sm-2">
-                User
-            </dt>
-            <dd class="col-sm-10">
-                @Model.User?.FullName
-            </dd>
+            <div class="detail-item">
+                <div class="detail-label">Talep Sahibi</div>
+                <div class="detail-value">
+                    @(string.IsNullOrWhiteSpace(Model.User?.FullName)
+                        ? Model.User?.Email
+                        : Model.User.FullName)
+                </div>
+            </div>
         }
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.CreatedAt)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.CreatedAt)
-        </dd>
-    </dl>
+        <div class="detail-item">
+            <div class="detail-label">Durum</div>
+            <div class="detail-value">
+                <span class="status-badge @statusClass">
+                    @if (isExpiredRequest)
+                    {
+                        <text>Süresi Geçti</text>
+                    }
+                    else if (isWaitingForResult)
+                    {
+                        <text>Kullanım Sonucu Bekleniyor</text>
+                    }
+                    else
+                    {
+                        @Html.DisplayFor(model => model.Status)
+                    }
+                </span>
+            </div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Tarih</div>
+            <div class="detail-value">@Model.StartTime.ToString("dd.MM.yyyy")</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Saat</div>
+            <div class="detail-value">
+                @Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm")
+            </div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Kullanım Amacı</div>
+            <div class="detail-value">@Html.DisplayFor(model => model.Purpose)</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Proje Başlığı</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.ProjectTitle) ? "-" : Model.ProjectTitle)
+            </div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Teslim Tarihi</div>
+            <div class="detail-value">
+                @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("dd.MM.yyyy") : "-")
+            </div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Katılımcı Sayısı</div>
+            <div class="detail-value">@Model.ParticipantCount kişi</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">İstenen Cihaz Adedi</div>
+            <div class="detail-value">@Model.RequestedUnitCount adet</div>
+        </div>
+
+        @if (Model.AssignedUnits.Count > 0 && Model.Status != ReservationStatus.Cancelled)
+        {
+            <div class="detail-item">
+                <div class="detail-label">Ayrılan Cihazlar</div>
+                <div class="detail-value">@Model.AssignedUnitCodes</div>
+            </div>
+        }
+
+        <div class="detail-item">
+            <div class="detail-label">Talep Tarihi</div>
+            <div class="detail-value">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Karar Açıklaması</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.DecisionNote) ? "-" : Model.DecisionNote)
+            </div>
+        </div>
+    </div>
 </div>
 
 <div>
-    <div>
-        <a asp-action="Index">Back to List</a>
-
+    <div class="d-flex flex-wrap gap-2 mb-4">
         @if (!isRecurring &&
             Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value &&
-            (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Waitlisted || Model.Status == ReservationStatus.Approved))
+            Model.StartTime > DateTime.Now &&
+            (Model.Status == ReservationStatus.Pending ||
+             Model.Status == ReservationStatus.Waitlisted ||
+             Model.Status == ReservationStatus.Approved))
         {
-            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline">
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Rezervasyon talebini iptal etmek istediğinize emin misiniz?')">
-                    Cancel
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+                <button type="submit"
+                        class="btn btn-danger"
+                        onclick="return confirm('@cancelMessage')">
+                    Rezervasyonu İptal Et
                 </button>
             </form>
         }
 
         @if (isRecurring)
         {
-            <span> | </span>
-            <a asp-controller="RecurringReservationSeries" asp-action="Details" asp-route-id="@Model.RecurringReservationSeriesId">
+            <a asp-controller="RecurringReservationSeries"
+               asp-action="Details"
+               asp-route-id="@Model.RecurringReservationSeriesId"
+               class="btn btn-outline-primary">
                 Ders Serisine Git
             </a>
         }
@@ -138,91 +191,197 @@
             Model.IsSystemCancelled &&
             Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
         {
-            <a asp-action="OpenCompensationTime" asp-route-id="@Model.Id" class="btn btn-warning">
+            <a asp-action="OpenCompensationTime"
+               asp-route-id="@Model.Id"
+               class="btn btn-warning">
                 Telafi Saati Seç
             </a>
         }
     </div>
-
-    @if (isManager && !isRecurring && Model.Status == ReservationStatus.Pending)
+    @if (isManager &&
+        !isRecurring &&
+        Model.StartTime > DateTime.Now &&
+        Model.Status == ReservationStatus.Pending)
     {
-        <hr />
-
-        <h4>Talebi Değerlendir</h4>
-
-        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-success" onclick="return confirm('Rezervasyon talebi onaylansın mı?')">
-                Approve
-            </button>
-        </form>
-
-        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="mt-3">
-            <div class="form-group">
-                <label for="decisionNote">Ret Açıklaması</label>
-                <input type="text" name="decisionNote" id="decisionNote" class="form-control" required />
+        <section class="section-card">
+            <div class="section-card-header">
+                Talebi Değerlendir
             </div>
 
-            <button type="submit" class="btn btn-danger mt-2">
-                Reject
-            </button>
-        </form>
+            <div class="section-card-body">
+                <p class="text-muted">
+                    Talebi doğrudan onaylayabilir veya açıklama belirterek reddedebilirsiniz.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                        <button type="submit"
+                                class="btn btn-success"
+                                onclick="return confirm('Rezervasyon talebi onaylansın mı?')">
+                            Talebi Onayla
+                        </button>
+                    </form>
+                </div>
+
+                <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                    <div class="mb-3">
+                        <label for="decisionNote" class="form-label">Ret Açıklaması</label>
+                        <input type="text"
+                               name="decisionNote"
+                               id="decisionNote"
+                               class="form-control"
+                               maxlength="400"
+                               required />
+                        <div class="form-text">
+                            Kullanıcının talebin neden reddedildiğini anlayabileceği kısa bir açıklama yazın.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger">
+                        Talebi Reddet
+                    </button>
+                </form>
+            </div>
+        </section>
     }
 
     @if (isManager &&
-    !isRecurring &&
-    Model.Status == ReservationStatus.Approved &&
-    Model.EndTime <= DateTime.Now)
+        !isRecurring &&
+        Model.Status == ReservationStatus.Approved &&
+        Model.EndTime <= DateTime.Now &&
+        Model.EndTime > DateTime.Now.AddHours(-24))
     {
-        <hr />
-
-        <h4>Kullanım Sonucu</h4>
-
-        <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-success" onclick="return confirm('Rezervasyon tamamlandı olarak işaretlensin mi?')">
-                Tamamlandı
-            </button>
-        </form>
-
-        <form asp-action="MarkNoShow" asp-route-id="@Model.Id" method="post" class="d-inline">
-            <button type="submit" class="btn btn-danger" onclick="return confirm('Kullanıcı gelmedi olarak işaretlensin mi?')">
-                Gelmedi
-            </button>
-        </form>
-    }
-
-    @if (isManager &&
-    !isRecurring &&
-    Model.Status == ReservationStatus.NoShow)
-    {
-        <hr />
-
-        <h4>Mazeret İşlemi</h4>
-
-        <form asp-action="ExcuseNoShow" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-warning" onclick="return confirm('Kullanıcının mazereti kabul edilip gelmeme cezası kaldırılsın mı?')">
-                Mazereti Kabul Et
-            </button>
-        </form>
-    }
-
-    @if (isManager &&
-    !isRecurring &&
-    Model.Status == ReservationStatus.Approved &&
-    Model.EndTime > DateTime.Now)
-    {
-        <hr />
-
-        <h4>Sistem Kaynaklı İptal</h4>
-
-        <form asp-action="SystemCancel" asp-route-id="@Model.Id" method="post">
-            <div class="form-group">
-                <label for="cancellationReason">İptal Nedeni</label>
-                <input type="text" name="cancellationReason" id="cancellationReason" class="form-control" maxlength="400" required />
+        <section class="section-card">
+            <div class="section-card-header">
+                Kullanım Sonucu
             </div>
 
-            <button type="submit" class="btn btn-warning mt-2" onclick="return confirm('Onaylı rezervasyon sistem kaynaklı iptal edilsin mi?')">
-                Sistem Kaynaklı İptal Et
-            </button>
-        </form>
+            <div class="section-card-body">
+                <p class="text-muted">
+                    Rezervasyon süresi sona erdi. Kullanıcı gelmediyse 24 saat içinde işaretleyin;
+                    aksi durumda rezervasyon otomatik olarak tamamlanacaktır.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-action="MarkNoShow" asp-route-id="@Model.Id" method="post">
+                        <button type="submit"
+                                class="btn btn-danger"
+                                onclick="return confirm('Kullanıcı gelmedi olarak işaretlensin mi?')">
+                            Kullanıcı Gelmedi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (Model.ExcuseText != null)
+    {
+        <section class="section-card">
+            <div class="section-card-header">
+                Mazeret: @Html.DisplayFor(model => model.ExcuseStatus)
+            </div>
+
+            <div class="section-card-body">
+                <p class="mb-1">@Model.ExcuseText</p>
+                <small class="text-muted">@Model.ExcuseSubmittedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+            </div>
+        </section>
+    }
+    else if (isOwner && Model.Status == ReservationStatus.NoShow)
+    {
+        <section class="section-card">
+            <div class="section-card-header">
+                Mazeret Bildir
+            </div>
+
+            <div class="section-card-body">
+                <form asp-action="SubmitExcuse" asp-route-id="@Model.Id" method="post">
+                    <div class="mb-3">
+                        <label for="excuseText" class="form-label">Açıklama</label>
+                        <textarea name="excuseText" id="excuseText" class="form-control" rows="3" maxlength="1000" required></textarea>
+                        <div class="form-text">Mazeret yalnızca bir kez gönderilebilir.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Mazereti Gönder</button>
+                </form>
+            </div>
+        </section>
+    }
+
+    @if (isManager &&
+     !isRecurring &&
+     Model.Status == ReservationStatus.NoShow)
+    {
+        <section class="section-card">
+            <div class="section-card-header">
+                Mazeret İşlemi
+            </div>
+
+            <div class="section-card-body">
+                @if (Model.ExcuseText == null)
+                {
+                    <p class="text-muted">
+                        Kullanıcı sistem üzerinden mazeret bildirmedi. Geçerli bir mazereti varsa gelmeme cezasını kaldırabilirsiniz.
+                    </p>
+                }
+
+                <div class="d-flex flex-wrap gap-2">
+                <form asp-action="ExcuseNoShow" asp-route-id="@Model.Id" method="post">
+                    <button type="submit"
+                            class="btn btn-warning"
+                            onclick="return confirm('Kullanıcının mazereti kabul edilip gelmeme cezası kaldırılsın mı?')">
+                        Mazereti Kabul Et
+                    </button>
+                </form>
+
+                @if (Model.ExcuseStatus == ExcuseStatus.Pending)
+                {
+                    <form asp-action="RejectExcuse" asp-route-id="@Model.Id" method="post">
+                        <button type="submit"
+                                class="btn btn-outline-danger"
+                                onclick="return confirm('Mazeret reddedilsin mi?')">
+                            Mazereti Reddet
+                        </button>
+                    </form>
+                }
+                </div>
+            </div>
+        </section>
+    }
+    @if (isManager &&
+        !isRecurring &&
+        Model.Status == ReservationStatus.Approved &&
+        Model.EndTime > DateTime.Now)
+    {
+        <section class="section-card">
+            <div class="section-card-header">
+                Sistem Kaynaklı İptal
+            </div>
+
+            <div class="section-card-body">
+                <div class="alert alert-warning">
+                    Bu işlem onaylı rezervasyonu iptal eder ve kullanıcıya aynı proje bilgileriyle telafi talebi oluşturma hakkı verir.
+                </div>
+
+                <form asp-action="SystemCancel" asp-route-id="@Model.Id" method="post">
+                    <div class="mb-3">
+                        <label for="cancellationReason" class="form-label">İptal Nedeni</label>
+                        <input type="text"
+                               name="cancellationReason"
+                               id="cancellationReason"
+                               class="form-control"
+                               maxlength="400"
+                               required />
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-warning"
+                            onclick="return confirm('Onaylı rezervasyon sistem kaynaklı iptal edilsin mi?')">
+                        Sistem Kaynaklı İptal Et
+                    </button>
+                </form>
+            </div>
+        </section>
     }
 </div>

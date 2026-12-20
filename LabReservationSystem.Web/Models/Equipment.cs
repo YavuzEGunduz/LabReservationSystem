@@ -29,6 +29,11 @@ public class Equipment
 
     public EquipmentStatus Status { get; set; } = EquipmentStatus.Active;
 
+    //Cihazın gün içinde rezerve edilebildiği saatler.
+    public TimeSpan OpeningTime { get; set; } = new(8, 0, 0);
+
+    public TimeSpan ClosingTime { get; set; } = new(20, 0, 0);
+
     //Cihazın bağlı olduğu laboratuvarın yabancı anahtarıdır.
     public int LaboratoryId { get; set; }
 

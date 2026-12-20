@@ -4,9 +4,16 @@
     ViewData["Title"] = "Raporlar";
 }
 
-<h1>Raporlar</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Raporlar</h1>
+        <p class="page-subtitle">
+            Belirlediğiniz tarih aralığındaki rezervasyon sonuçlarını ve cihaz kullanımını inceleyebilirsiniz.
+        </p>
+    </div>
+</div>
 
-<form method="get" class="row g-3 mb-4">
+<form method="get" class="filter-card row g-3">
     <div class="col-md-4">
         <label class="form-label">Başlangıç Tarihi</label>
         <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
@@ -22,94 +29,97 @@
     </div>
 </form>
 
-<div class="row mb-4">
-    <div class="col-md-3 mb-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5>Toplam Talep</h5>
-                <p class="fs-3 mb-0">@Model.TotalRequests</p>
-            </div>
-        </div>
+<div class="summary-grid">
+    <div class="summary-card">
+        <div class="summary-label">Toplam Talep</div>
+        <div class="summary-value">@Model.TotalRequests</div>
     </div>
 
-    <div class="col-md-3 mb-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5>Karşılama Oranı</h5>
-                <p class="fs-3 mb-0">%@Model.FulfillmentRate</p>
-            </div>
-        </div>
+    <div class="summary-card">
+        <div class="summary-label">Karşılama Oranı</div>
+        <div class="summary-value">%@Model.FulfillmentRate</div>
     </div>
 
-    <div class="col-md-3 mb-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5>Bekleme Listesi</h5>
-                <p class="fs-3 mb-0">@Model.WaitlistedCount</p>
-            </div>
-        </div>
+    <div class="summary-card">
+        <div class="summary-label">Bekleme Listesi</div>
+        <div class="summary-value">@Model.WaitlistedCount</div>
     </div>
 
-    <div class="col-md-3 mb-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5>Kullanılan Cihaz-Saat</h5>
-                <p class="fs-3 mb-0">@Model.UsedDeviceHours.ToString("0.##")</p>
-            </div>
-        </div>
+    <div class="summary-card">
+        <div class="summary-label">Rezerve Edilen Cihaz-Saat</div>
+        <div class="summary-value">@Model.ReservedDeviceHours.ToString("0.##")</div>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-label">Gerçekleşen Cihaz-Saat</div>
+        <div class="summary-value">@Model.CompletedDeviceHours.ToString("0.##")</div>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-label">Gelinmeyen Cihaz-Saat</div>
+        <div class="summary-value">@Model.NoShowDeviceHours.ToString("0.##")</div>
     </div>
 </div>
 
 <h2>Talep Durumları</h2>
 
-<table class="table table-bordered mb-4">
-    <thead>
-        <tr>
-            <th>Onaylı</th>
-            <th>Tamamlandı</th>
-            <th>Reddedildi</th>
-            <th>Bekleme Listesinde</th>
-            <th>Gelmedi</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>@Model.ApprovedCount</td>
-            <td>@Model.CompletedCount</td>
-            <td>@Model.RejectedCount</td>
-            <td>@Model.WaitlistedCount</td>
-            <td>@Model.NoShowCount</td>
-        </tr>
-    </tbody>
-</table>
-
+<div class="table-responsive mb-4">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Onaylı</th>
+                <th>Tamamlandı</th>
+                <th>Reddedildi</th>
+                <th>Bekleme Listesinde</th>
+                <th>Gelmedi</th>
+                <th>Sistem İptali</th>
+                <th>Kullanıcı İptali</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>@Model.ApprovedCount</td>
+                <td>@Model.CompletedCount</td>
+                <td>@Model.RejectedCount</td>
+                <td>@Model.WaitlistedCount</td>
+                <td>@Model.NoShowCount</td>
+                <td>@Model.SystemCancelledCount</td>
+                <td>@Model.UserCancelledCount</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
 <h2>Cihaz Kullanımı</h2>
 
 @if (Model.EquipmentUsage.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="empty-state">
         Seçilen tarih aralığında kullanım kaydı bulunmuyor.
     </div>
 }
 else
 {
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Cihaz</th>
-                <th>Rezervasyon Sayısı</th>
-                <th>Cihaz-Saat</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.EquipmentUsage)
-            {
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
                 <tr>
-                    <td>@item.EquipmentName</td>
-                    <td>@item.ReservationCount</td>
-                    <td>@item.UsedDeviceHours.ToString("0.##")</td>
+                    <th>Cihaz</th>
+                    <th>Rezervasyon Sayısı</th>
+                    <th>Rezerve Edilen Cihaz-Saat</th>
+                    <th>Gerçekleşen Cihaz-Saat</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.EquipmentUsage)
+                {
+                    <tr>
+                        <td>@item.EquipmentName</td>
+                        <td>@item.ReservationCount</td>
+                        <td>@item.ReservedDeviceHours.ToString("0.##")</td>
+                        <td>@item.CompletedDeviceHours.ToString("0.##")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }

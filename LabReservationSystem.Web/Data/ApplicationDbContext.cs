@@ -32,6 +32,8 @@ namespace LabReservationSystem.Web.Data
 
         public DbSet<EquipmentUnit> EquipmentUnits { get; set; } = null!;
 
+        public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -121,6 +123,10 @@ namespace LabReservationSystem.Web.Data
                     reservation.RecurringReservationSeriesId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            //İşlem geçmişi tarihe göre sıralandığı için tarihe index konuldu.
+            modelBuilder.Entity<AuditLog>()
+                .HasIndex(log => log.CreatedAt);
+
             // Her bina kodu benzersiz olmalıdır.
             modelBuilder.Entity<Building>()
                 .HasIndex(building => building.Code)
@@ -158,6 +164,12 @@ namespace LabReservationSystem.Web.Data
                 .WithMany(equipment => equipment.Units)
                 .HasForeignKey(unit => unit.EquipmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            //Bir rezervasyona birden fazla fiziksel cihaz verilebilir.
+            modelBuilder.Entity<Reservation>()
+                .HasMany(reservation => reservation.AssignedUnits)
+                .WithMany(unit => unit.Reservations)
+                .UsingEntity(join => join.ToTable("ReservationUnits"));
 
             // Mevcut ve yeni rezervasyonlarda varsayılan olarak bir fiziksel cihaz istenir.
             modelBuilder.Entity<Reservation>()

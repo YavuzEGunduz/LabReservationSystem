@@ -24,4 +24,7 @@ public class EquipmentUnit
     public int EquipmentId { get; set; }
 
     public Equipment Equipment { get; set; } = null!;
+
+    public ICollection<Reservation> Reservations { get; set; }
+        = new List<Reservation>();
 }

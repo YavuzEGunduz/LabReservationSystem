@@ -1,0 +1,15 @@
+@model int
+
+<a class="nav-link notification-nav-link"
+   asp-controller="Notifications"
+   asp-action="Index">
+    <span>Bildirimler</span>
+
+    @if (Model > 0)
+    {
+        <span class="notification-count-badge"
+              aria-label="@Model okunmamış bildirim">
+            @(Model > 99 ? "99+" : Model.ToString())
+        </span>
+    }
+</a>

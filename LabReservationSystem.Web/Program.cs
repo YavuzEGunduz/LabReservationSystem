@@ -13,8 +13,11 @@ CultureInfo.DefaultThreadCurrentUICulture = turkishCulture;
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<AuditLogInterceptor>();
+builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+    options.UseSqlServer(connectionString)
+        .AddInterceptors(serviceProvider.GetRequiredService<AuditLogInterceptor>()));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 //Identity artık bizim application user modelimizi kullanacak.Projeye özel kullanıcı modelini ve rol desteğini Identity sistemine ekler.
 builder.Services.AddDefaultIdentity<ApplicationUser>( options => options.SignIn.RequireConfirmedAccount = false)
@@ -22,10 +25,14 @@ builder.Services.AddDefaultIdentity<ApplicationUser>( options => options.SignIn.
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ReservationPlanner>();
+builder.Services.AddScoped<EquipmentUnitAssignmentService>();
+builder.Services.AddScoped<ReservationDisruptionService>();
+builder.Services.AddHostedService<ReservationAutoCompletionService>();
+builder.Services.AddHostedService<ReservationReminderService>();
 
 var app = builder.Build();
 
-// Uygulama başlatılırken eksik kullanıcı rollerini oluşturur.
+//Uygulama açılırken eksik rolleri ve cihazı atanmamış rezervasyonları tamamlar.
 using (var scope = app.Services.CreateScope())
 {
     await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
@@ -37,6 +44,10 @@ using (var scope = app.Services.CreateScope())
             "tester@test.com",
             "Admin");
     }
+
+    await scope.ServiceProvider
+        .GetRequiredService<EquipmentUnitAssignmentService>()
+        .AssignMissingUnitsAsync();
 }
 
 // Configure the HTTP request pipeline.

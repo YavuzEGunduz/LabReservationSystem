@@ -1,0 +1,96 @@
+﻿@model LabReservationSystem.Web.ViewModels.UserManagementViewModel
+
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Kullanıcı Yönetimi</h1>
+        <p class="page-subtitle">
+            Kullanıcı rollerini, hesap durumlarını ve gelmeme kayıtlarını yönetebilirsiniz.
+        </p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] is not null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is not null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>E-posta</th>
+            <th>Öğrenci Numarası</th>
+            <th>Rol</th>
+            <th>Gelmeme Sayısı</th>
+            <th>Hesap Durumu</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <td>@user.FullName</td>
+                <td>@user.Email</td>
+                <td>@(user.StudentNumber ?? "-")</td>
+                <td>@user.Role</td>
+                <td>@user.NoShowCount</td>
+                <td>
+                        @if (user.IsLocked)
+                        {
+                            <span class="status-badge status-danger">Pasif</span>
+                        }
+                        else
+                        {
+                            <span class="status-badge status-success">Aktif</span>
+                        }
+                </td>
+                <td class="text-nowrap">
+                    <a asp-action="EditRole"
+                       asp-route-id="@user.Id"
+                       class="btn btn-sm btn-outline-primary">
+                        Rolü Değiştir
+                    </a>
+
+                    <form asp-action="ToggleLock"
+                          asp-route-id="@user.Id"
+                          method="post"
+                          class="d-inline">
+                        @Html.AntiForgeryToken()
+
+                        @if (user.IsLocked)
+                        {
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-success">
+                                Aktifleştir
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Bu kullanıcı pasifleştirilsin mi?');">
+                                Pasifleştir
+                            </button>
+                        }
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>

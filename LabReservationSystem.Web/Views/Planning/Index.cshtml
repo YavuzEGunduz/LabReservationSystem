@@ -4,13 +4,16 @@
     ViewData["Title"] = "Talep Planlama";
 }
 
-<h1>Talep Planlama</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Talep Planlama</h1>
+        <p class="page-subtitle">
+            Farklı planlama yöntemlerinin sonuçlarını karşılaştırabilirsiniz. Bu ekran yalnızca öneri üretir; rezervasyonları otomatik olarak onaylamaz.
+        </p>
+    </div>
+</div>
 
-<p class="text-muted">
-    Bu ekran yalnızca öneri üretir. Rezervasyonları otomatik olarak onaylamaz.
-</p>
-
-<form method="get" class="row g-3 mb-4">
+<form method="get" class="filter-card row g-3">
     <div class="col-md-5">
         <label class="form-label">Cihaz</label>
         <select name="equipmentId" class="form-select" asp-items="ViewBag.EquipmentId"></select>
@@ -38,8 +41,7 @@
         @foreach (var result in Model.Results)
         {
             <div class="col-md-4 mb-3">
-                <div class="card h-100">
-                    <div class="card-body">
+                <div class="content-card h-100">
                         <h5 class="card-title">@result.Name</h5>
                         <p class="mb-1">Karşılanan talep: @result.AcceptedCount</p>
                         <p class="mb-1">Karşılama oranı: %@result.AcceptanceRate</p>
@@ -47,7 +49,6 @@
                         <p class="mb-0">Kullanılan cihaz-saat: @result.UsedDeviceHours</p>
                     </div>
                 </div>
-            </div>
         }
     </div>
 
@@ -55,14 +56,14 @@
 
     @if (Model.Requests.Count == 0)
     {
-        <div class="alert alert-secondary">
+        <div class="empty-state">
             Seçilen cihaz ve tarihte değerlendirilecek talep bulunmuyor.
         </div>
     }
     else
     {
         <div class="table-responsive">
-            <table class="table table-bordered align-middle">
+            <table class="table align-middle">
                 <thead>
                     <tr>
                         <th>Kullanıcı</th>

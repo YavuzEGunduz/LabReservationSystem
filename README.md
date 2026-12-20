@@ -58,6 +58,44 @@ Rezervasyon taleplerinin toplu olarak yerleştirilmesi için OR-Tools kullanıla
 - Bootstrap
 - Git ve GitHub
 
+## Kurulum ve Çalıştırma
+
+Gereksinimler:
+
+- .NET 10 SDK
+- SQL Server LocalDB (veya bağlantı dizesinde tanımlanmış bir SQL Server örneği)
+
+Projeyi yerel ortamda hazırlamak için depo kökünde aşağıdaki komutlar çalıştırılır:
+
+```powershell
+dotnet restore
+dotnet tool install --global dotnet-ef --version 10.*
+dotnet ef database update --project LabReservationSystem.Web
+dotnet run --project LabReservationSystem.Web
+```
+
+Visual Studio kullanılıyorsa veritabanı güncellemesi, Paket Yöneticisi Konsolu'nda varsayılan proje `LabReservationSystem.Web` seçilerek `Update-Database` komutuyla da uygulanabilir.
+
+Uygulamanın kullandığı bağlantı dizesi `LabReservationSystem.Web/appsettings.json` dosyasındaki `DefaultConnection` alanında bulunur. Geliştirme ortamında roller uygulama başlarken otomatik oluşturulur. `tester@test.com` kullanıcısı daha önce kayıtlıysa geliştirme ortamında Admin rolü atanır; parola kaynak kodda tutulmaz.
+
+## Temel Kullanım Akışı
+
+1. Kullanıcı kayıt olur ve sisteme giriş yapar.
+2. Öğrenci veya öğretim üyesi cihaz listesinden uygun saatleri görüntüler ve rezervasyon talebi oluşturur.
+3. Laboratuvar sorumlusu ya da yönetici talepleri inceler; onaylar, reddeder veya planlama ekranındaki yöntemleri karşılaştırır.
+4. Sistem kapasiteyi, bakım dönemlerini ve kullanıcının başka cihazlardaki saat çakışmalarını denetler.
+5. Onaylanan rezervasyon kullanım sonrasında tamamlandı veya gelmedi olarak sonuçlandırılır.
+
+## Doğrulama
+
+Teslimden önce en az aşağıdaki komut çalıştırılmalıdır:
+
+```powershell
+dotnet build LabReservationSystem.Web.slnx --no-restore
+```
+
+Manuel kontrolde kayıt/giriş, rol bazlı menü, rezervasyon oluşturma, kapasite ve kullanıcı çakışması, bakım dönemi, onay/red/iptal, geçmiş rezervasyon görünümü, bildirimler, ders serileri, bekleme listesi, planlama ve rapor ekranları sınanmalıdır.
+
 ## Zaman Kalırsa Yapılacaklar
 
 - Kullanıcılar için mobil uygulama

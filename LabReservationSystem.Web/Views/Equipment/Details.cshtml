@@ -8,77 +8,83 @@
 
 <h1>Cihaz Detayı</h1>
 
-<div>
-    <h4>Equipment</h4>
-    <hr />
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Equipment.Name</h1>
+        <p class="page-subtitle">
+            Cihaz bilgilerini inceleyebilir ve uygun rezervasyon saatlerini görüntüleyebilirsiniz.
+        </p>
+    </div>
 
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.Name)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.Name)
-        </dd>
+    <div class="page-actions">
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Equipment.Id" class="btn btn-outline-primary">
+                Düzenle
+            </a>
+        }
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.Code)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.Code)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.Description)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.Description)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.Capacity)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.Capacity)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.MaxReservationMinutes)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.MaxReservationMinutes) dakika
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.WeeklyUserQuotaHours)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.WeeklyUserQuotaHours) saat
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Equipment.Status)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Equipment.Status)
-        </dd>
-
-        <dt class="col-sm-2">
-            Laboratory
-        </dt>
-        <dd class="col-sm-10">
-            @Model.Equipment.Laboratory?.Name
-        </dd>
-    </dl>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Cihazlara Dön
+        </a>
+    </div>
 </div>
 
-<div>
-    @if (canManage)
-    {
-        <a asp-action="Edit" asp-route-id="@Model.Equipment.Id">Edit</a>
-        <span> | </span>
-    }
+<div class="content-card mb-4">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Cihaz Kodu</div>
+            <div class="detail-value">@Model.Equipment.Code</div>
+        </div>
 
-    <a asp-action="Index">Back to List</a>
+        <div class="detail-item">
+            <div class="detail-label">Laboratuvar</div>
+            <div class="detail-value">@Model.Equipment.Laboratory?.Name</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Durum</div>
+            <div class="detail-value">
+                @if (Model.Equipment.Status == LabReservationSystem.Web.Models.EquipmentStatus.Active)
+                {
+                    <span class="status-badge status-success">Aktif</span>
+                }
+                else
+                {
+                    <span class="status-badge status-danger">Hizmet Dışı</span>
+                }
+            </div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Aktif Fiziksel Cihaz</div>
+            <div class="detail-value">@Model.ActiveUnitCount adet</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Tek Cihazın Kullanım Kapasitesi</div>
+            <div class="detail-value">@Model.Equipment.Capacity kişi</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Azami Rezervasyon Süresi</div>
+            <div class="detail-value">@Model.Equipment.MaxReservationMinutes dakika</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Haftalık Kullanım Sınırı</div>
+            <div class="detail-value">@Model.Equipment.WeeklyUserQuotaHours saat</div>
+        </div>
+
+        <div class="detail-item">
+            <div class="detail-label">Açıklama</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.Equipment.Description)
+                    ? "Açıklama bulunmuyor."
+                    : Model.Equipment.Description)
+            </div>
+        </div>
+    </div>
 </div>
 
 @if (canManage)

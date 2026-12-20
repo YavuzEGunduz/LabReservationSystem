@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LabReservationSystem.Web.Models;
 using LabReservationSystem.Web.Data;
+using LabReservationSystem.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -13,10 +14,12 @@ namespace LabReservationSystem.Web.Controllers;
 public class LaboratoriesController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ReservationDisruptionService _disruptionService;
 
-    public LaboratoriesController(ApplicationDbContext context)
+    public LaboratoriesController(ApplicationDbContext context, ReservationDisruptionService disruptionService)
     {
         _context = context;
+        _disruptionService = disruptionService;
     }
 
     // GET: LABORATORYS
@@ -138,7 +141,7 @@ public class LaboratoriesController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Location,Description,IsActive,BuildingId")] Laboratory laboratory)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Location,Description,IsActive,BuildingId")] Laboratory laboratory, bool confirmClosure = false)
     {
         if (id != laboratory.Id)
         {
@@ -150,10 +153,33 @@ public class LaboratoriesController : Controller
             ModelState.AddModelError(nameof(Laboratory.BuildingId), "Bina seçilmelidir.");
         }
 
+        var cancelClosureReservations = false;
+        var affectedLaboratoryIds = new List<int>();
+
+        if (ModelState.IsValid && !laboratory.IsActive &&
+            await _context.Laboratories.AnyAsync(existing => existing.Id == laboratory.Id && existing.IsActive))
+        {
+            affectedLaboratoryIds = new List<int> { laboratory.Id };
+            var affectedCount = await _disruptionService.CountForLaboratoriesAsync(affectedLaboratoryIds);
+
+            if (affectedCount > 0 && !confirmClosure)
+            {
+                ViewBag.AffectedReservationCount = affectedCount;
+                ModelState.AddModelError(string.Empty, $"Laboratuvar kapatılırsa {affectedCount} onaylı rezervasyon iptal edilecek. Devam etmek için aşağıdaki kutuyu işaretleyin.");
+            }
+
+            cancelClosureReservations = affectedCount > 0;
+        }
+
         if (ModelState.IsValid)
         {
             try
             {
+                if (cancelClosureReservations)
+                {
+                    await _disruptionService.CancelForLaboratoriesAsync(affectedLaboratoryIds, $"{laboratory.Name} kullanıma kapatıldı.");
+                }
+
                 _context.Update(laboratory);
                 await _context.SaveChangesAsync();
             }
@@ -195,7 +221,8 @@ public class LaboratoriesController : Controller
         }
 
         var laboratory = await _context.Laboratories
-            .FirstOrDefaultAsync(m => m.Id == id);
+            .Include(laboratory => laboratory.EquipmentItems)
+            .FirstOrDefaultAsync(laboratory => laboratory.Id == id);
         if (laboratory == null)
         {
             return NotFound();
@@ -204,18 +231,29 @@ public class LaboratoriesController : Controller
         return View(laboratory);
     }
 
-    // POST: LABORATORYS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var laboratory = await _context.Laboratories.FindAsync(id);
-        if (laboratory != null)
+
+        if (laboratory == null)
         {
-            _context.Laboratories.Remove(laboratory);
+            return NotFound();
         }
 
+        var hasEquipment = await _context.Equipment
+            .AnyAsync(equipment => equipment.LaboratoryId == laboratory.Id);
+
+        if (hasEquipment)
+        {
+            TempData["ErrorMessage"] = "Bağlı cihazları bulunan laboratuvar silinemez.";
+            return RedirectToAction(nameof(Details), new { id = laboratory.Id });
+        }
+
+        _context.Laboratories.Remove(laboratory);
         await _context.SaveChangesAsync();
+
         return RedirectToAction(nameof(Index));
     }
 

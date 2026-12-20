@@ -1,66 +1,86 @@
 @model IEnumerable<LabReservationSystem.Web.Models.Laboratory>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Laboratuvarlar";
 }
 
-<h1>Index</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Laboratuvarlar</h1>
+        <p class="page-subtitle">
+            Binalarda bulunan laboratuvarları ve kullanım durumlarını yönetebilirsiniz.
+        </p>
+    </div>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                Bina
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Location)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.IsActive)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.Name)
-            </td>
-                <td>
-                    @if (item.Building != null)
-                    {
-                        <span>@item.Building.Code - @item.Building.Name</span>
-                    }
-                    else
-                    {
-                        <span class="text-muted">Atanmamış</span>
-                    }
-                </td>
-            <td>
-                @Html.DisplayFor(model => item.Location)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.IsActive)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
-        </tr>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            Yeni Laboratuvar Ekle
+        </a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state">
+        Sistemde kayıtlı laboratuvar bulunmuyor.
+    </div>
 }
-    </tbody>
-</table>
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Laboratuvar</th>
+                    <th>Bina</th>
+                    <th>Konum / Oda</th>
+                    <th>Açıklama</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.Name</strong></td>
+                        <td>
+                            @if (item.Building != null)
+                            {
+                                <span>@item.Building.Code - @item.Building.Name</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Atanmamış</span>
+                            }
+                        </td>
+                        <td>@item.Location</td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(item.Description)
+                                ? "-"
+                                : item.Description)
+                        </td>
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="status-badge status-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-secondary">Pasif</span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+                            <span> | </span>
+                            <a asp-action="Edit" asp-route-id="@item.Id">Düzenle</a>
+                            <span> | </span>
+                            <a asp-action="Delete" asp-route-id="@item.Id">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

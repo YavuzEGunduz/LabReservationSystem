@@ -6,13 +6,21 @@ namespace LabReservationSystem.Web.Services;
 
 public class ReservationPlanner
 {
-    public PlanResult CreateFirstComePlan(List<Reservation> requests, List<Reservation> approvedReservations, int capacity)
+    public PlanResult CreateFirstComePlan(
+        List<Reservation> requests,
+        List<Reservation> approvedReservations,
+        int capacity,
+        List<Reservation>? userApprovedReservations = null)
     {
         var orderedRequests = requests.OrderBy(request => request.CreatedAt).ToList();
-        return CreateGreedyPlan("İlk Gelen Alır", orderedRequests, approvedReservations, capacity);
+        return CreateGreedyPlan("İlk Gelen Alır", orderedRequests, approvedReservations, capacity, userApprovedReservations ?? approvedReservations);
     }
 
-    public PlanResult CreatePriorityPlan(List<Reservation> requests, List<Reservation> approvedReservations, int capacity)
+    public PlanResult CreatePriorityPlan(
+        List<Reservation> requests,
+        List<Reservation> approvedReservations,
+        int capacity,
+        List<Reservation>? userApprovedReservations = null)
     {
         var orderedRequests = requests
             .OrderByDescending(IsCritical)
@@ -22,10 +30,14 @@ public class ReservationPlanner
             .ThenBy(request => request.CreatedAt)
             .ToList();
 
-        return CreateGreedyPlan("Öncelik Sıralaması", orderedRequests, approvedReservations, capacity);
+        return CreateGreedyPlan("Öncelik Sıralaması", orderedRequests, approvedReservations, capacity, userApprovedReservations ?? approvedReservations);
     }
 
-    public PlanResult CreateOrToolsPlan(List<Reservation> requests, List<Reservation> approvedReservations, int capacity)
+    public PlanResult CreateOrToolsPlan(
+        List<Reservation> requests,
+        List<Reservation> approvedReservations,
+        int capacity,
+        List<Reservation>? userApprovedReservations = null)
     {
         if (requests.Count == 0 || capacity <= 0)
         {
@@ -52,6 +64,29 @@ public class ReservationPlanner
             var remainingCapacity = Math.Max(0, capacity - approvedUnitCount);
 
             model.Add(LinearExpr.WeightedSum(slotVariables, requestedUnits) <= remainingCapacity);
+        }
+
+        foreach (var userRequests in requests.GroupBy(request => request.UserId))
+        {
+            var userSlots = userRequests.SelectMany(GetSlots).Distinct();
+
+            foreach (var slot in userSlots)
+            {
+                var overlappingRequests = userRequests
+                    .Where(request => request.StartTime <= slot && request.EndTime > slot)
+                    .ToList();
+
+                var overlappingVariables = overlappingRequests
+                    .Select(request => variables[request.Id])
+                    .ToList();
+
+                var hasApprovedConflict = (userApprovedReservations ?? approvedReservations).Any(reservation =>
+                    reservation.UserId == userRequests.Key &&
+                    reservation.StartTime <= slot &&
+                    reservation.EndTime > slot);
+
+                model.Add(LinearExpr.Sum(overlappingVariables) <= (hasApprovedConflict ? 0 : 1));
+            }
         }
 
         var normalWeights = requests.ToDictionary(
@@ -100,7 +135,12 @@ public class ReservationPlanner
         return CreateResult("OR-Tools", requests.Count, selectedRequests);
     }
 
-    private PlanResult CreateGreedyPlan(string name, List<Reservation> requests, List<Reservation> approvedReservations, int capacity)
+    private PlanResult CreateGreedyPlan(
+        string name,
+        List<Reservation> requests,
+        List<Reservation> approvedReservations,
+        int capacity,
+        List<Reservation> userApprovedReservations)
     {
         var usedCapacity = new Dictionary<DateTime, int>();
         var selectedRequests = new List<Reservation>();
@@ -112,6 +152,16 @@ public class ReservationPlanner
 
         foreach (var request in requests)
         {
+            var hasUserConflict = userApprovedReservations.Concat(selectedRequests).Any(reservation =>
+                reservation.UserId == request.UserId &&
+                reservation.StartTime < request.EndTime &&
+                reservation.EndTime > request.StartTime);
+
+            if (hasUserConflict)
+            {
+                continue;
+            }
+
             if (!Fits(request, capacity, usedCapacity))
             {
                 continue;

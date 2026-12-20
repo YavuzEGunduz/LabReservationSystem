@@ -1,11 +1,134 @@
 @model IEnumerable<LabReservationSystem.Web.Models.Reservation>
 
 @{
-    ViewData["Title"] = "Rezervasyonlar";
     bool isManager = User.IsInRole("Admin") || User.IsInRole("LabManager");
+    string selectedFilter = ViewBag.Filter as string ?? "active";
+    string? purposeFilter = ViewBag.PurposeFilter is ReservationPurpose selectedPurpose ? ((int)selectedPurpose).ToString() : null;
+    int currentPage = ViewBag.CurrentPage;
+    int pageCount = ViewBag.PageCount;
+
+    string PageUrl(int pageNumber)
+    {
+        var query = Context.Request.Query
+            .Where(item => item.Key != "pageNumber")
+            .ToDictionary(item => item.Key, item => (string?)item.Value.ToString());
+        query["pageNumber"] = pageNumber.ToString();
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Url.Action("Index")!, query);
+    }
+
+    ViewData["Title"] = isManager ? "Rezervasyonlar" : "Rezervasyonlarım";
 }
 
-<h1>Rezervasyonlar</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(isManager ? "Rezervasyonlar" : "Rezervasyonlarım")</h1>
+        <p class="page-subtitle">
+            @(isManager
+                ? "Rezervasyon taleplerini inceleyebilir ve bekleyen talepleri değerlendirebilirsiniz."
+                : "Rezervasyon taleplerinizi ve güncel durumlarını takip edebilirsiniz.")
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">Yeni Rezervasyon</a>
+    </div>
+</div>
+
+<div class="reservation-filter-bar" aria-label="Rezervasyon filtreleri">
+    <a asp-action="Index"
+       asp-route-filter="active"
+       class="btn @(selectedFilter == "active" ? "btn-primary" : "btn-outline-secondary")">
+        Aktif Talepler
+        <span class="filter-count">@ViewBag.ActiveCount</span>
+    </a>
+
+    @if (isManager)
+    {
+        <a asp-action="Index"
+           asp-route-filter="attendance"
+           class="btn @(selectedFilter == "attendance" ? "btn-primary" : "btn-outline-secondary")">
+            Katılım Kontrolü
+            <span class="filter-count">@ViewBag.AttendanceCount</span>
+        </a>
+    }
+
+    <a asp-action="Index"
+       asp-route-filter="history"
+       class="btn @(selectedFilter == "history" ? "btn-primary" : "btn-outline-secondary")">
+        Geçmiş
+        <span class="filter-count">@ViewBag.HistoryCount</span>
+    </a>
+</div>
+
+<form asp-action="Index" method="get" class="filter-card row g-3">
+    <input type="hidden" name="filter" value="@selectedFilter" />
+
+    @if (isManager)
+    {
+        <div class="col-md-4">
+            <label for="search" class="form-label">Ad, E-posta veya Öğrenci No</label>
+            <input type="search" id="search" name="search" value="@ViewBag.Search" class="form-control" />
+        </div>
+    }
+
+    <div class="col-md-4">
+        <label for="equipmentId" class="form-label">Cihaz</label>
+        <select id="equipmentId" name="equipmentId" class="form-select" asp-items="ViewBag.EquipmentOptions">
+            <option value="">Tüm cihazlar</option>
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label for="laboratoryId" class="form-label">Laboratuvar</label>
+        <select id="laboratoryId" name="laboratoryId" class="form-select" asp-items="ViewBag.LaboratoryOptions">
+            <option value="">Tüm laboratuvarlar</option>
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label for="purpose" class="form-label">Kullanım Amacı</label>
+        <select id="purpose" name="purpose" class="form-select">
+            <option value="">Tüm amaçlar</option>
+            @foreach (var option in Html.GetEnumSelectList<ReservationPurpose>())
+            {
+                <option value="@option.Value" selected="@(option.Value == purposeFilter)">@option.Text</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label for="startDate" class="form-label">Başlangıç Tarihi</label>
+        <input type="date" id="startDate" name="startDate" value="@ViewBag.StartDate" class="form-control" />
+    </div>
+
+    <div class="col-md-4">
+        <label for="endDate" class="form-label">Bitiş Tarihi</label>
+        <input type="date" id="endDate" name="endDate" value="@ViewBag.EndDate" class="form-control" />
+    </div>
+
+    @if (selectedFilter == "history")
+    {
+        <div class="col-md-4">
+            <label for="status" class="form-label">Durum</label>
+            <select id="status" name="status" class="form-select" asp-items="ViewBag.HistoryStatusOptions">
+                <option value="">Tüm geçmiş durumlar</option>
+            </select>
+        </div>
+
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input type="checkbox" id="systemCancelledOnly" name="systemCancelledOnly" value="true" class="form-check-input" checked="@(ViewBag.SystemCancelledOnly == true)" />
+                <label for="systemCancelledOnly" class="form-check-label">Yalnızca sistem iptalleri</label>
+            </div>
+        </div>
+    }
+
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Filtrele</button>
+        <a asp-action="Index" asp-route-filter="@selectedFilter" class="btn btn-link">Temizle</a>
+        <span class="text-muted">@ViewBag.TotalCount kayıt</span>
+    </div>
+</form>
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -14,82 +137,131 @@
     </div>
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Yeni Rezervasyon</a>
+@if (!Model.Any())
+{
+    <div class="empty-state">
+        @(selectedFilter == "attendance"
+            ? "Katılım kontrolü bekleyen rezervasyon bulunmuyor."
+            : selectedFilter == "history"
+                ? "Bu filtreye uygun geçmiş rezervasyon bulunmuyor."
+                : "Aktif rezervasyon bulunmuyor.")
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Cihaz</th>
 
-    @if (ViewBag.ShowPast == true)
-    {
-        <a asp-action="Index" asp-route-showPast="false" class="btn btn-outline-secondary">Geçmişi Gizle</a>
-    }
-    else
-    {
-        <a asp-action="Index" asp-route-showPast="true" class="btn btn-outline-secondary">Geçmişi Göster</a>
-    }
-</p>
+                    @if (isManager)
+                    {
+                        <th>Talep Sahibi</th>
+                    }
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Cihaz</th>
+                    <th>Tarih</th>
+                    <th>Saat</th>
+                    <th>Cihaz Adedi</th>
+                    <th>Kullanım Amacı</th>
+                    <th>Proje</th>
+                    <th>Katılımcı</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
 
-            @if (isManager)
-            {
-                <th>Talep Sahibi</th>
-            }
-
-            <th>Başlangıç</th>
-            <th>Bitiş</th>
-            <th>Kullanım Amacı</th>
-            <th>Proje Başlığı</th>
-            <th>Katılımcı</th>
-            <th>Durum</th>
-            <th></th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr class="@(isManager && item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending ? "table-warning" : "")">
-                <td>@item.Equipment?.Name</td>
-
-                @if (isManager)
+            <tbody>
+                @foreach (var item in Model)
                 {
-                    <td>@item.User?.FullName</td>
+                    bool isExpired = item.StartTime <= DateTime.Now &&
+                        (item.Status == ReservationStatus.Pending ||
+                         item.Status == ReservationStatus.Waitlisted);
+                    bool isWaitingForResult = item.EndTime <= DateTime.Now &&
+                        item.Status == ReservationStatus.Approved;
+
+                    string statusClass = isExpired
+                        ? "status-secondary"
+                        : isWaitingForResult
+                            ? "status-warning"
+                            : item.Status switch
+                            {
+                                ReservationStatus.Approved or ReservationStatus.Completed => "status-success",
+                                ReservationStatus.Pending or ReservationStatus.Waitlisted => "status-warning",
+                                ReservationStatus.Rejected or ReservationStatus.NoShow => "status-danger",
+                                _ => "status-secondary"
+                            };
+
+                    <tr class="@(isManager && item.Status == ReservationStatus.Pending && !isExpired ? "table-warning" : "")">
+                        <td>
+                            <strong>@item.Equipment?.Name</strong><br />
+                            <small class="text-muted">@(item.AssignedUnits.Count > 0 && item.Status != ReservationStatus.Cancelled ? item.AssignedUnitCodes : item.Equipment?.Code)</small>
+                        </td>
+
+                        @if (isManager)
+                        {
+                            <td>@(string.IsNullOrWhiteSpace(item.User?.FullName) ? item.User?.Email : item.User.FullName)</td>
+                        }
+
+                        <td>@item.StartTime.ToString("dd.MM.yyyy")</td>
+                        <td>@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm")</td>
+                        <td>@item.RequestedUnitCount</td>
+                        <td>@Html.DisplayFor(modelItem => item.Purpose)</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.ProjectTitle) ? "-" : item.ProjectTitle)</td>
+                        <td>@item.ParticipantCount</td>
+                        <td>
+                            @if (isExpired)
+                            {
+                                <span class="status-badge status-secondary">Süresi Geçti</span>
+                            }
+                            else if (isWaitingForResult)
+                            {
+                                <span class="status-badge status-warning">Kullanım Sonucu Bekleniyor</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge @statusClass">
+                                    @Html.DisplayFor(modelItem => item.Status)
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
+
+                            @if (isManager &&
+                                item.StartTime > DateTime.Now &&
+                                item.Status == ReservationStatus.Pending)
+                            {
+                                <br />
+                                <a asp-controller="Planning"
+                                   asp-action="Index"
+                                   asp-route-equipmentId="@item.EquipmentId"
+                                   asp-route-date="@item.StartTime.ToString("yyyy-MM-dd")">
+                                    Talepleri Planla
+                                </a>
+                            }
+                        </td>
+                    </tr>
                 }
+            </tbody>
+        </table>
+    </div>
+}
 
-                <td>@item.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
-                <td>@item.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
-                <td>@Html.DisplayFor(modelItem => item.Purpose)</td>
-                <td>@item.ProjectTitle</td>
-                <td>@item.ParticipantCount</td>
-                <td>
-                    @if (item.EndTime < DateTime.Now &&
-                        (item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending ||
-                         item.Status == LabReservationSystem.Web.Models.ReservationStatus.Waitlisted))
-                    {
-                        <span class="badge bg-secondary">Süresi Geçti</span>
-                    }
-                    else
-                    {
-                        @Html.DisplayFor(modelItem => item.Status)
-                    }
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">Detay</a>
 
-                    @if (isManager && item.Status == LabReservationSystem.Web.Models.ReservationStatus.Pending)
-                    {
-                        <span> | </span>
-                        <a asp-controller="Planning"
-                           asp-action="Index"
-                           asp-route-equipmentId="@item.EquipmentId"
-                           asp-route-date="@item.StartTime.ToString("yyyy-MM-dd")">
-                            Aynı Günün Taleplerini Planla
-                        </a>
-                    }
-                </td>
-            </tr>
+@if (pageCount > 1)
+{
+    <nav class="d-flex align-items-center gap-3 mt-3" aria-label="Sayfalar">
+        @if (currentPage > 1)
+        {
+            <a href="@PageUrl(currentPage - 1)" class="btn btn-outline-secondary">Önceki</a>
         }
-    </tbody>
-</table>
+
+        <span>Sayfa @currentPage / @pageCount</span>
+
+        @if (currentPage < pageCount)
+        {
+            <a href="@PageUrl(currentPage + 1)" class="btn btn-outline-secondary">Sonraki</a>
+        }
+    </nav>
+}

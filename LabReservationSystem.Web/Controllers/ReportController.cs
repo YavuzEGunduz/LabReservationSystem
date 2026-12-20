@@ -48,8 +48,9 @@ public class ReportsController : Controller
 
         var acceptedCount = normalRequests.Count(reservation => acceptedStatuses.Contains(reservation.Status));
 
-        var usedReservations = reservations
-            .Where(reservation => reservation.Status == ReservationStatus.Approved || reservation.Status == ReservationStatus.Completed)
+        //Rezerve edilen saate kabul edilen her kayıt girer, gerçekleşene sadece tamamlananlar.
+        var reservedReservations = reservations
+            .Where(reservation => acceptedStatuses.Contains(reservation.Status))
             .ToList();
 
         var model = new ReportViewModel
@@ -63,19 +64,29 @@ public class ReportsController : Controller
             CompletedCount = normalRequests.Count(reservation => reservation.Status == ReservationStatus.Completed),
             NoShowCount = normalRequests.Count(reservation => reservation.Status == ReservationStatus.NoShow),
             FulfillmentRate = normalRequests.Count == 0 ? 0 : decimal.Round(acceptedCount * 100m / normalRequests.Count, 2),
-            UsedDeviceHours = usedReservations.Sum(reservation => reservation.RequestedUnitCount * (decimal)(reservation.EndTime - reservation.StartTime).TotalHours),
-            EquipmentUsage = usedReservations
+            SystemCancelledCount = normalRequests.Count(reservation => reservation.Status == ReservationStatus.Cancelled && reservation.IsSystemCancelled),
+            UserCancelledCount = normalRequests.Count(reservation => reservation.Status == ReservationStatus.Cancelled && !reservation.IsSystemCancelled),
+            ReservedDeviceHours = reservedReservations.Sum(GetDeviceHours),
+            CompletedDeviceHours = reservedReservations.Where(reservation => reservation.Status == ReservationStatus.Completed).Sum(GetDeviceHours),
+            NoShowDeviceHours = reservedReservations.Where(reservation => reservation.Status == ReservationStatus.NoShow || reservation.Status == ReservationStatus.ExcusedNoShow).Sum(GetDeviceHours),
+            EquipmentUsage = reservedReservations
                 .GroupBy(reservation => reservation.Equipment.Name)
                 .Select(group => new EquipmentReportItem
                 {
                     EquipmentName = group.Key,
                     ReservationCount = group.Count(),
-                    UsedDeviceHours = group.Sum(reservation => reservation.RequestedUnitCount * (decimal)(reservation.EndTime - reservation.StartTime).TotalHours)
+                    ReservedDeviceHours = group.Sum(GetDeviceHours),
+                    CompletedDeviceHours = group.Where(reservation => reservation.Status == ReservationStatus.Completed).Sum(GetDeviceHours)
                 })
-                .OrderByDescending(item => item.UsedDeviceHours)
+                .OrderByDescending(item => item.ReservedDeviceHours)
                 .ToList()
         };
 
         return View(model);
+    }
+
+    private static decimal GetDeviceHours(Reservation reservation)
+    {
+        return reservation.RequestedUnitCount * (decimal)(reservation.EndTime - reservation.StartTime).TotalHours;
     }
 }

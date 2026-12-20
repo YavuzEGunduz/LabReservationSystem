@@ -7,17 +7,23 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Data;
+using LabReservationSystem.Web.Services;
 
 [Authorize(Roles = "Faculty,Admin,LabManager")]
 public class RecurringReservationSeriesController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly EquipmentUnitAssignmentService _assignmentService;
 
-    public RecurringReservationSeriesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public RecurringReservationSeriesController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        EquipmentUnitAssignmentService assignmentService)
     {
         _context = context;
         _userManager = userManager;
+        _assignmentService = assignmentService;
     }
 
     // GET: RECURRINGRESERVATIONSERIESS
@@ -62,6 +68,7 @@ public class RecurringReservationSeriesController : Controller
             .Include(series => series.Equipment)
             .Include(series => series.FacultyUser)
             .Include(series => series.Reservations)
+                .ThenInclude(reservation => reservation.AssignedUnits)
             .FirstOrDefaultAsync(series => series.Id == id);
 
         if (series == null)
@@ -85,7 +92,10 @@ public class RecurringReservationSeriesController : Controller
     {
         ViewData["EquipmentId"] = new SelectList(
             _context.Equipment
-                .Where(equipment => equipment.Status == EquipmentStatus.Active)
+                .Where(equipment => equipment.Status == EquipmentStatus.Active &&
+                                    equipment.Laboratory.IsActive &&
+                                    equipment.Laboratory.Building != null &&
+                                    equipment.Laboratory.Building.IsActive)
                 .OrderBy(equipment => equipment.Name),
             "Id",
             "Name");
@@ -151,6 +161,8 @@ public class RecurringReservationSeriesController : Controller
 
         var equipment = await _context.Equipment
             .Include(equipment => equipment.Units)
+            .Include(equipment => equipment.Laboratory)
+                .ThenInclude(laboratory => laboratory.Building)
             .FirstOrDefaultAsync(equipment => equipment.Id == series.EquipmentId);
 
         var activeUnitCount = 0;
@@ -164,6 +176,11 @@ public class RecurringReservationSeriesController : Controller
             if (equipment.Status != EquipmentStatus.Active)
             {
                 ModelState.AddModelError(nameof(series.EquipmentId), "Seçilen cihaz kullanıma açık değildir.");
+            }
+
+            if (!equipment.Laboratory.IsActive || equipment.Laboratory.Building is not { IsActive: true })
+            {
+                ModelState.AddModelError(nameof(series.EquipmentId), "Cihazın bulunduğu bina veya laboratuvar kullanıma açık değildir.");
             }
 
             if (series.DurationMinutes > equipment.MaxReservationMinutes)
@@ -197,34 +214,15 @@ public class RecurringReservationSeriesController : Controller
 
         if (equipment != null && occurrenceStarts.Count > 0)
         {
-            var rangeStart = occurrenceStarts.First();
-            var rangeEnd = occurrenceStarts.Last().AddMinutes(series.DurationMinutes);
+            var outsideOperatingHours = occurrenceStarts.Any(start =>
+                start < start.Date.Add(equipment.OpeningTime) ||
+                start.AddMinutes(series.DurationMinutes) > start.Date.Add(equipment.ClosingTime));
 
-            var approvedReservations = await _context.Reservations
-                .Where(reservation => reservation.EquipmentId == series.EquipmentId && reservation.Status == ReservationStatus.Approved && reservation.StartTime < rangeEnd && reservation.EndTime > rangeStart)
-                .ToListAsync();
-
-            var maintenancePeriods = await _context.MaintenancePeriods
-                .Where(period => period.EquipmentId == series.EquipmentId && !period.IsCancelled && period.StartTime < rangeEnd && period.EndTime > rangeStart)
-                .ToListAsync();
-
-            var conflictingDates = occurrenceStarts
-                .Where(start =>
-                {
-                    var end = start.AddMinutes(series.DurationMinutes);
-
-                    var reservedUnitCount = approvedReservations
-                        .Where(reservation => reservation.StartTime < end && reservation.EndTime > start)
-                        .Sum(reservation => reservation.RequestedUnitCount);
-
-                    var hasCapacityConflict = reservedUnitCount + series.RequestedUnitCount > activeUnitCount;
-                    var hasMaintenanceConflict = maintenancePeriods.Any(period => period.StartTime < end && period.EndTime > start);
-
-                    return hasCapacityConflict || hasMaintenanceConflict;
-                })
-                .Select(start => start.ToString("dd.MM.yyyy HH:mm"))
-                .ToList();
-
+            if (outsideOperatingHours)
+            {
+                ModelState.AddModelError(nameof(series.FirstStartTime),
+                    $"Dersler cihazın {equipment.OpeningTime:hh\\:mm} - {equipment.ClosingTime:hh\\:mm} çalışma saatleri içinde olmalıdır.");
+            }
         }
 
         if (ModelState.IsValid)
@@ -255,7 +253,12 @@ public class RecurringReservationSeriesController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        ViewData["EquipmentId"] = new SelectList(_context.Equipment.Where(equipment => equipment.Status == EquipmentStatus.Active).OrderBy(equipment => equipment.Name), "Id", "Name", series.EquipmentId);
+        ViewData["EquipmentId"] = new SelectList(_context.Equipment
+            .Where(equipment => equipment.Status == EquipmentStatus.Active &&
+                                equipment.Laboratory.IsActive &&
+                                equipment.Laboratory.Building != null &&
+                                equipment.Laboratory.Building.IsActive)
+            .OrderBy(equipment => equipment.Name), "Id", "Name", series.EquipmentId);
 
         return View(series);
     }
@@ -270,6 +273,9 @@ public class RecurringReservationSeriesController : Controller
         var series = await _context.RecurringReservationSeries
             .Include(series => series.Equipment)
                 .ThenInclude(equipment => equipment.Units)
+            .Include(series => series.Equipment)
+                .ThenInclude(equipment => equipment.Laboratory)
+                    .ThenInclude(laboratory => laboratory.Building)
             .Include(series => series.Reservations)
             .FirstOrDefaultAsync(series => series.Id == id);
 
@@ -284,9 +290,11 @@ public class RecurringReservationSeriesController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        if (series.Equipment.Status != EquipmentStatus.Active)
+        if (series.Equipment.Status != EquipmentStatus.Active ||
+            !series.Equipment.Laboratory.IsActive ||
+            series.Equipment.Laboratory.Building is not { IsActive: true })
         {
-            TempData["ErrorMessage"] = "Seçilen cihaz kullanıma açık değildir.";
+            TempData["ErrorMessage"] = "Seçilen cihaz, bina veya laboratuvar kullanıma açık değildir.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -295,6 +303,14 @@ public class RecurringReservationSeriesController : Controller
 
         var approvedReservations = await _context.Reservations
             .Where(reservation => reservation.EquipmentId == series.EquipmentId && reservation.Status == ReservationStatus.Approved && reservation.RecurringReservationSeriesId != series.Id && reservation.StartTime < rangeEnd && reservation.EndTime > rangeStart)
+            .ToListAsync();
+
+        var approvedUserReservations = await _context.Reservations
+            .Where(reservation => reservation.UserId == series.FacultyUserId &&
+                                  reservation.Status == ReservationStatus.Approved &&
+                                  reservation.RecurringReservationSeriesId != series.Id &&
+                                  reservation.StartTime < rangeEnd &&
+                                  reservation.EndTime > rangeStart)
             .ToListAsync();
 
         var maintenancePeriods = await _context.MaintenancePeriods
@@ -312,11 +328,21 @@ public class RecurringReservationSeriesController : Controller
 
                 var hasCapacityConflict = reservedUnitCount + reservation.RequestedUnitCount > activeUnitCount;
                 var hasMaintenanceConflict = maintenancePeriods.Any(period => period.StartTime < reservation.EndTime && period.EndTime > reservation.StartTime);
+                var hasUserConflict = approvedUserReservations.Any(approved =>
+                    approved.StartTime < reservation.EndTime &&
+                    approved.EndTime > reservation.StartTime);
 
-                return hasCapacityConflict || hasMaintenanceConflict;
+                return hasCapacityConflict || hasMaintenanceConflict || hasUserConflict;
             })
             .Select(reservation => reservation.StartTime.ToString("dd.MM.yyyy HH:mm"))
             .ToList();
+
+        if (conflictingDates.Count > 0)
+        {
+            TempData["ErrorMessage"] = "Ders serisi şu tarihlerde kapasite, bakım veya kullanıcı çakışması nedeniyle onaylanamadı: " +
+                string.Join(", ", conflictingDates);
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
         var decisionTime = DateTime.UtcNow;
 
@@ -329,10 +355,12 @@ public class RecurringReservationSeriesController : Controller
             reservation.DecisionNote = "Tekrarlayan ders serisiyle birlikte onaylandı.";
         }
 
+        await _assignmentService.AssignAsync(series.EquipmentId, series.Reservations.ToList());
+
         _context.Notifications.Add(new Notification
         {
             Title = "Ders rezervasyon serisi onaylandı",
-            Message = series.CourseName + " dersi için oluşturduğunuz haftalık rezervasyon serisi onaylandı.",
+            Message = series.CourseName + " dersi için oluşturduğunuz haftalık rezervasyon serisi onaylandı. Her hafta için ayrılan cihazları ders serisi detayında görebilirsiniz.",
             Type = NotificationType.ReservationStatusChanged,
             UserId = series.FacultyUserId
         });

@@ -1,42 +1,76 @@
 ﻿@model LabReservationSystem.Web.Models.EquipmentUnit
 
 @{
-    ViewData["Title"] = "Fiziksel Cihaz Düzenle";
+    ViewData["Title"] = "Fiziksel Cihazı Düzenle";
 }
 
-<h1>Fiziksel Cihaz Düzenle</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Fiziksel Cihazı Düzenle</h1>
+        <p class="page-subtitle">
+            Envanter kodu, seri numarası ve cihaz durumunu güncelleyebilirsiniz.
+        </p>
+    </div>
 
-<div class="mb-3">
-    <strong>Cihaz Grubu:</strong> @Model.Equipment.Name
-    <br />
-    <strong>Laboratuvar:</strong> @Model.Equipment.Laboratory.Name
+    <div class="page-actions">
+        <a asp-action="Details"
+           asp-route-id="@Model.EquipmentId"
+           class="btn btn-outline-secondary">
+            Cihaz Detayına Dön
+        </a>
+    </div>
 </div>
 
-<form asp-action="EditUnit" method="post">
-    <input type="hidden" name="id" value="@Model.Id" />
+<div class="row">
+    <div class="col-lg-7">
+        <div class="content-card">
+            <div class="alert alert-warning" role="alert">
+                Aktif bir fiziksel cihazı bakımda, arızalı veya hizmet dışı yaptığınızda kalan kapasite yeniden hesaplanır.
+                Kapasiteyi aşan gelecek onaylı rezervasyonlar sistem kaynaklı iptal edilir.
+            </div>
 
-    <div class="form-group">
-        <label asp-for="AssetCode" class="control-label">Envanter Kodu</label>
-        <input asp-for="AssetCode" class="form-control" />
-    </div>
+            <div class="detail-grid mb-4">
+                <div class="detail-item">
+                    <div class="detail-label">Cihaz Grubu</div>
+                    <div class="detail-value">@Model.Equipment.Name</div>
+                </div>
 
-    <div class="form-group">
-        <label asp-for="SerialNumber" class="control-label">Seri Numarası</label>
-        <input asp-for="SerialNumber" class="form-control" />
-    </div>
+                <div class="detail-item">
+                    <div class="detail-label">Laboratuvar</div>
+                    <div class="detail-value">@Model.Equipment.Laboratory.Name</div>
+                </div>
+            </div>
 
-    <div class="form-group">
-        <label asp-for="Status" class="control-label">Durum</label>
-        <select asp-for="Status" asp-items="Html.GetEnumSelectList<EquipmentStatus>()" class="form-select"></select>
-    </div>
+            <form asp-action="EditUnit" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
 
-    <div class="form-group">
-        <label asp-for="Notes" class="control-label">Not</label>
-        <textarea asp-for="Notes" class="form-control"></textarea>
-    </div>
+                <div class="mb-3">
+                    <label asp-for="AssetCode" class="form-label">Envanter Kodu</label>
+                    <input asp-for="AssetCode" class="form-control" />
+                </div>
 
-    <div class="form-group mt-3">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Details" asp-route-id="@Model.EquipmentId">Cihaz Detayına Dön</a>
+                <div class="mb-3">
+                    <label asp-for="SerialNumber" class="form-label">Seri Numarası</label>
+                    <input asp-for="SerialNumber" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Status" class="form-label">Durum</label>
+                    <select asp-for="Status"
+                            asp-items="Html.GetEnumSelectList<EquipmentStatus>()"
+                            class="form-select">
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Notes" class="form-label">Not</label>
+                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Değişiklikleri Kaydet
+                </button>
+            </form>
+        </div>
     </div>
-</form>
+</div>

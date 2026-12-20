@@ -2,12 +2,32 @@
 @using LabReservationSystem.Web.Models
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Ders Serisi Detayı";
     bool canManage = User.IsInRole("Admin") || User.IsInRole("LabManager");
     bool isOwner = Model.FacultyUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-}
 
-<h1>Details</h1>
+    string statusClass = Model.Status switch
+    {
+        ReservationStatus.Approved or ReservationStatus.Completed => "status-success",
+        ReservationStatus.Pending or ReservationStatus.Waitlisted => "status-warning",
+        ReservationStatus.Rejected => "status-danger",
+        _ => "status-secondary"
+    };
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.CourseName</h1>
+        <p class="page-subtitle">
+            Haftalık ders rezervasyon serisinin bilgilerini ve oluşturulan oturumları görüntüleyebilirsiniz.
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Ders Serilerine Dön
+        </a>
+    </div>
+</div>
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -23,157 +43,214 @@
     </div>
 }
 
-<div>
-    <h4>RecurringReservationSeries</h4>
-    <hr />
+<div class="content-card mb-4">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <div class="detail-label">Ders Kodu</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.CourseCode) ? "-" : Model.CourseCode)
+            </div>
+        </div>
 
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.CourseName)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.CourseName)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Öğretim Üyesi</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.FacultyUser?.FullName)
+                    ? Model.FacultyUser?.Email
+                    : Model.FacultyUser.FullName)
+            </div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.CourseCode)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.CourseCode)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Cihaz</div>
+            <div class="detail-value">@Model.Equipment?.Name</div>
+        </div>
 
-        <dt class="col-sm-2">
-            Faculty
-        </dt>
-        <dd class="col-sm-10">
-            @Model.FacultyUser?.FullName
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">İlk Ders</div>
+            <div class="detail-value">@Model.FirstStartTime.ToString("dd.MM.yyyy HH:mm")</div>
+        </div>
 
-        <dt class="col-sm-2">
-            Equipment
-        </dt>
-        <dd class="col-sm-10">
-            @Model.Equipment?.Name
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Seri Bitişi</div>
+            <div class="detail-value">@Model.EndDate.ToString("dd.MM.yyyy")</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.FirstStartTime)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.FirstStartTime)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Ders Süresi</div>
+            <div class="detail-value">@Model.DurationMinutes dakika</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.EndDate)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.EndDate)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Katılımcı Sayısı</div>
+            <div class="detail-value">@Model.ParticipantCount kişi</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.DurationMinutes)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.DurationMinutes)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">İstenen Cihaz Adedi</div>
+            <div class="detail-value">@Model.RequestedUnitCount adet</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.ParticipantCount)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.ParticipantCount)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Durum</div>
+            <div class="detail-value">
+                <span class="status-badge @statusClass">
+                    @Html.DisplayFor(model => model.Status)
+                </span>
+            </div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Status)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Status)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.CreatedAt)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.CreatedAt)
-        </dd>
-    </dl>
-</div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
+        <div class="detail-item">
+            <div class="detail-label">Talep Tarihi</div>
+            <div class="detail-value">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</div>
+        </div>
+    </div>
 </div>
 
 <hr />
 
-<h4>Weekly Reservations</h4>
+<section class="section-card">
+    <div class="section-card-header">
+        Haftalık Rezervasyonlar
+    </div>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Week</th>
-            <th>StartTime</th>
-            <th>EndTime</th>
-            <th>Status</th>
-            <th>DecisionNote</th>
-            <th></th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @{
-            var weekNumber = 1;
-        }
-
-        @foreach (var reservation in Model.Reservations.OrderBy(reservation => reservation.StartTime))
+    <div class="section-card-body">
+        @if (!Model.Reservations.Any())
         {
-            <tr>
-                <td>@weekNumber</td>
-                <td>@Html.DisplayFor(modelItem => reservation.StartTime)</td>
-                <td>@Html.DisplayFor(modelItem => reservation.EndTime)</td>
-                <td>@Html.DisplayFor(modelItem => reservation.Status)</td>
-                <td>@Html.DisplayFor(modelItem => reservation.DecisionNote)</td>
-                <td>
-                    <a asp-controller="Reservations" asp-action="Details" asp-route-id="@reservation.Id">Details</a>
-                </td>
-            </tr>
-
-            weekNumber++;
+            <div class="empty-state">
+                Bu seriye ait rezervasyon bulunmuyor.
+            </div>
         }
-    </tbody>
-</table>
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Hafta</th>
+                            <th>Tarih</th>
+                            <th>Saat</th>
+                            <th>Ayrılan Cihazlar</th>
+                            <th>Durum</th>
+                            <th>Karar Açıklaması</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @{
+                            int weekNumber = 1;
+                        }
+
+                        @foreach (var reservation in Model.Reservations.OrderBy(reservation => reservation.StartTime))
+                        {
+                            string reservationStatusClass = reservation.Status switch
+                            {
+                                ReservationStatus.Approved or ReservationStatus.Completed => "status-success",
+                                ReservationStatus.Pending or ReservationStatus.Waitlisted => "status-warning",
+                                ReservationStatus.Rejected or ReservationStatus.NoShow => "status-danger",
+                                _ => "status-secondary"
+                            };
+
+                            <tr>
+                                <td>@weekNumber</td>
+                                <td>@reservation.StartTime.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @reservation.StartTime.ToString("HH:mm") -
+                                    @reservation.EndTime.ToString("HH:mm")
+                                </td>
+                                <td>@(reservation.AssignedUnits.Count == 0 ? "-" : reservation.AssignedUnitCodes)</td>
+                                <td>
+                                    <span class="status-badge @reservationStatusClass">
+                                        @Html.DisplayFor(modelItem => reservation.Status)
+                                    </span>
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(reservation.DecisionNote)
+                                        ? "-"
+                                        : reservation.DecisionNote)
+                                </td>
+                                <td>
+                                    <a asp-controller="Reservations"
+                                       asp-action="Details"
+                                       asp-route-id="@reservation.Id">
+                                        Detay
+                                    </a>
+                                </td>
+                            </tr>
+
+                            weekNumber++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
 
 @if (canManage && Model.Status == ReservationStatus.Pending)
 {
-    <hr />
-
-    <h4>Seriyi Değerlendir</h4>
-
-    <form asp-action="ApproveSeries" asp-route-id="@Model.Id" method="post" class="d-inline">
-        <button type="submit" class="btn btn-success" onclick="return confirm('Bütün haftalık rezervasyonlar onaylansın mı?')">
-            Seriyi Onayla
-        </button>
-    </form>
-
-    <form asp-action="RejectSeries" asp-route-id="@Model.Id" method="post" class="mt-3">
-        <div class="form-group">
-            <label for="decisionNote">Ret Gerekçesi</label>
-            <input type="text" name="decisionNote" id="decisionNote" class="form-control" required />
+    <section class="section-card">
+        <div class="section-card-header">
+            Seriyi Değerlendir
         </div>
 
-        <button type="submit" class="btn btn-danger mt-2">
-            Seriyi Reddet
-        </button>
-    </form>
+        <div class="section-card-body">
+            <div class="alert alert-warning">
+                Bu işlem seriye bağlı bütün haftalık rezervasyonları etkiler.
+            </div>
+
+            <form asp-action="ApproveSeries"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  class="mb-4">
+                <button type="submit"
+                        class="btn btn-success"
+                        onclick="return confirm('Bütün haftalık rezervasyonlar onaylansın mı?')">
+                    Seriyi Onayla
+                </button>
+            </form>
+
+            <form asp-action="RejectSeries" asp-route-id="@Model.Id" method="post">
+                <div class="mb-3">
+                    <label for="decisionNote" class="form-label">Ret Gerekçesi</label>
+                    <input type="text"
+                           name="decisionNote"
+                           id="decisionNote"
+                           class="form-control"
+                           maxlength="400"
+                           required />
+                </div>
+
+                <button type="submit" class="btn btn-danger">
+                    Seriyi Reddet
+                </button>
+            </form>
+        </div>
+    </section>
 }
 
-@if (isOwner && (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Approved))
+@if (isOwner &&
+    (Model.Status == ReservationStatus.Pending ||
+     Model.Status == ReservationStatus.Approved))
 {
-    <hr />
+    <section class="section-card">
+        <div class="section-card-header">
+            Ders Serisini İptal Et
+        </div>
 
-    <form asp-action="CancelSeries" asp-route-id="@Model.Id" method="post">
-        <button type="submit" class="btn btn-danger" onclick="return confirm('Ders serisi ve gelecekteki bütün rezervasyonları iptal edilsin mi?')">
-            Seriyi İptal Et
-        </button>
-    </form>
+        <div class="section-card-body">
+            <p class="text-muted">
+                Seri iptal edildiğinde gelecekteki bütün rezervasyonlar da iptal edilir.
+            </p>
+
+            <form asp-action="CancelSeries" asp-route-id="@Model.Id" method="post">
+                <button type="submit"
+                        class="btn btn-danger"
+                        onclick="return confirm('Ders serisi ve gelecekteki bütün rezervasyonları iptal edilsin mi?')">
+                    Seriyi İptal Et
+                </button>
+            </form>
+        </div>
+    </section>
 }

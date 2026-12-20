@@ -14,6 +14,9 @@ public class ApplicationUser : IdentityUser
 
     public int NoShowCount { get; set; }
 
+    //Son 3 saatte iptal edilen onaylı rezervasyon sayısı, öncelik puanından düşülür.
+    public int LateCancellationCount { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Reservation> Reservations { get; set; }

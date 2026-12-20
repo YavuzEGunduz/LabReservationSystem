@@ -3,108 +3,216 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - LabReservationSystem.Web</title>
+
+    <title>@ViewData["Title"] - LabRezervasyon</title>
+
     <script type="importmap"></script>
+
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/LabReservationSystem.Web.styles.css" asp-append-version="true" />
 </head>
+
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">LabReservationSystem.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-light app-navbar">
+            <div class="container-fluid px-lg-4">
+                <a class="navbar-brand fw-bold"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    LabRezervasyon
+                </a>
+
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar"
+                        aria-expanded="false"
+                        aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div id="mainNavbar"
+                     class="collapse navbar-collapse">
+
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                Ana Sayfa
+                            </a>
                         </li>
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Equipment" asp-action="Index">Cihazlar</a>
+                                <a class="nav-link"
+                                   asp-controller="Equipment"
+                                   asp-action="Index">
+                                    Cihazlar
+                                </a>
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Reservations" asp-action="Index">Rezervasyonlar</a>
+                                <a class="nav-link"
+                                   asp-controller="Reservations"
+                                   asp-action="Index">
+                                    @if (User.IsInRole("Admin") || User.IsInRole("LabManager"))
+                                    {
+                                        <span>Rezervasyonlar</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Rezervasyonlarım</span>
+                                    }
+                                </a>
                             </li>
 
-                            @if (User.Identity?.IsAuthenticated == true)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Notifications" asp-action="Index">Bildirimler</a>
-                                </li>
-                            }
+                            <li class="nav-item">
+                                @await Component.InvokeAsync("NotificationNav")
+                            </li>
 
-                            @if (User.IsInRole("Faculty") || User.IsInRole("Admin") || User.IsInRole("LabManager"))
+                            @if (User.IsInRole("Faculty") ||
+                                 User.IsInRole("LabManager") ||
+                                 User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="RecurringReservationSeries" asp-action="Index">
+                                    <a class="nav-link"
+                                       asp-controller="RecurringReservationSeries"
+                                       asp-action="Index">
                                         Ders Serileri
                                     </a>
                                 </li>
                             }
 
-
-                            @if (User.IsInRole("Admin") || User.IsInRole("LabManager"))
+                            @if (User.IsInRole("LabManager") ||
+                                 User.IsInRole("Admin"))
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Reservations" asp-action="Waitlist">Bekleme Listesi</a>
-                                </li>
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle"
+                                       href="#"
+                                       id="managementDropdown"
+                                       role="button"
+                                       data-bs-toggle="dropdown"
+                                       aria-expanded="false">
+                                        Yönetim
+                                    </a>
 
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Planning" asp-action="Index">Talep Planlama</a>
-                                </li>
+                                    <ul class="dropdown-menu shadow-sm"
+                                        aria-labelledby="managementDropdown">
 
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Buildings" asp-action="Index">Binalar</a>
-                                </li>
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Reservations"
+                                               asp-action="Waitlist">
+                                                Bekleme Listesi
+                                            </a>
+                                        </li>
 
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Laboratories" asp-action="Index">Laboratuvarlar</a>
-                                </li>
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Planning"
+                                               asp-action="Index">
+                                                Talep Planlama
+                                            </a>
+                                        </li>
 
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="MaintenancePeriods" asp-action="Index">Bakım Dönemleri</a>
-                                </li>
+                                        <li>
+                                            <hr class="dropdown-divider" />
+                                        </li>
 
-                                @if (User.IsInRole("Admin"))
-                                {
-                                    <li class="nav-item">
-                                        <a class="nav-link text-dark" asp-controller="Priority" asp-action="Index">Öncelik Ayarları</a>
-                                    </li>
-                                }
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Buildings"
+                                               asp-action="Index">
+                                                Binalar
+                                            </a>
+                                        </li>
 
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Reports" asp-action="Index">Raporlar</a>
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Laboratories"
+                                               asp-action="Index">
+                                                Laboratuvarlar
+                                            </a>
+                                        </li>
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="MaintenancePeriods"
+                                               asp-action="Index">
+                                                Bakım Dönemleri
+                                            </a>
+                                        </li>
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Reports"
+                                               asp-action="Index">
+                                                Raporlar
+                                            </a>
+                                        </li>
+
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <li>
+                                                <hr class="dropdown-divider" />
+                                            </li>
+
+                                            <li>
+                                                <a class="dropdown-item"
+                                                   asp-controller="Priority"
+                                                   asp-action="Index">
+                                                    Öncelik Ayarları
+                                                </a>
+                                            </li>
+
+                                            <li>
+                                                <a class="dropdown-item"
+                                                   asp-controller="UserManagement"
+                                                   asp-action="Index">
+                                                    Kullanıcı Yönetimi
+                                                </a>
+                                            </li>
+
+                                            <li>
+                                                <a class="dropdown-item"
+                                                   asp-controller="AuditLogs"
+                                                   asp-action="Index">
+                                                    İşlem Geçmişi
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
                                 </li>
                             }
                         }
                     </ul>
+
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <div class="container app-content">
+        <main role="main">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="app-footer">
         <div class="container">
-            &copy; 2026 - LabReservationSystem.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <span>© 2026 LabRezervasyon</span>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

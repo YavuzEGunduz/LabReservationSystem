@@ -5,15 +5,20 @@ using LabReservationSystem.Web.Models;
 using LabReservationSystem.Web.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using LabReservationSystem.Web.Services;
 
 [Authorize(Roles = "Admin,LabManager")]
 public class MaintenancePeriodsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ReservationDisruptionService _disruptionService;
 
-    public MaintenancePeriodsController(ApplicationDbContext context)
+    public MaintenancePeriodsController(
+        ApplicationDbContext context,
+        ReservationDisruptionService disruptionService)
     {
         _context = context;
+        _disruptionService = disruptionService;
     }
 
     // GET: MAINTENANCEPERIODS
@@ -91,7 +96,16 @@ public class MaintenancePeriodsController : Controller
         if (ModelState.IsValid)
         {
             _context.Add(maintenanceperiod);
+            var cancelledCount = await _disruptionService.CancelForMaintenanceAsync(
+                maintenanceperiod.EquipmentId,
+                maintenanceperiod.StartTime,
+                maintenanceperiod.EndTime,
+                "Cihaz bakım/arızası: " + maintenanceperiod.Reason);
             await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = cancelledCount == 0
+                ? "Bakım dönemi oluşturuldu. Etkilenen onaylı rezervasyon bulunmuyor."
+                : $"Bakım dönemi oluşturuldu. {cancelledCount} onaylı rezervasyon sistem kaynaklı iptal edildi ve kullanıcılara bildirim gönderildi.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -185,6 +199,16 @@ public class MaintenancePeriodsController : Controller
             existingPeriod.IsCancelled = maintenanceperiod.IsCancelled;
             existingPeriod.EquipmentId = maintenanceperiod.EquipmentId;
 
+            var cancelledCount = 0;
+            if (!existingPeriod.IsCancelled)
+            {
+                cancelledCount = await _disruptionService.CancelForMaintenanceAsync(
+                    existingPeriod.EquipmentId,
+                    existingPeriod.StartTime,
+                    existingPeriod.EndTime,
+                    "Cihaz bakım/arızası: " + existingPeriod.Reason);
+            }
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -198,6 +222,10 @@ public class MaintenancePeriodsController : Controller
 
                 throw;
             }
+
+            TempData["SuccessMessage"] = cancelledCount == 0
+                ? "Bakım dönemi güncellendi. Yeni etkilenen onaylı rezervasyon bulunmuyor."
+                : $"Bakım dönemi güncellendi. {cancelledCount} onaylı rezervasyon sistem kaynaklı iptal edildi ve kullanıcılara bildirim gönderildi.";
 
             return RedirectToAction(nameof(Index));
         }

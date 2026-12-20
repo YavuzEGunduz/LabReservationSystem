@@ -1,0 +1,69 @@
+﻿@model LabReservationSystem.Web.ViewModels.UserRoleViewModel
+
+@{
+    ViewData["Title"] = "Kullanıcı Rolünü Değiştir";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Kullanıcı Rolünü Değiştir</h1>
+        <p class="page-subtitle">
+            Kullanıcının sistemde sahip olacağı yetki düzeyini belirleyebilirsiniz.
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Kullanıcılara Dön
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="content-card">
+            <div class="detail-grid mb-4">
+                <div class="detail-item">
+                    <div class="detail-label">Ad Soyad</div>
+                    <div class="detail-value">
+                        @(string.IsNullOrWhiteSpace(Model.FullName) ? "-" : Model.FullName)
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <div class="detail-label">E-posta</div>
+                    <div class="detail-value">@Model.Email</div>
+                </div>
+            </div>
+
+            <form asp-action="EditRole" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <input asp-for="Id" type="hidden" />
+
+                <div class="mb-4">
+                    <label asp-for="SelectedRole" class="form-label">
+                        Kullanıcı Rolü
+                    </label>
+
+                    <select asp-for="SelectedRole"
+                            asp-items="@(new Microsoft.AspNetCore.Mvc.Rendering.SelectList(Model.Roles))"
+                            class="form-select">
+                        <option value="">Rol seçiniz</option>
+                    </select>
+
+                    <span asp-validation-for="SelectedRole" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Rolü Kaydet
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

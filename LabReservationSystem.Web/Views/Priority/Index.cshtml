@@ -4,11 +4,14 @@
     ViewData["Title"] = "Öncelik Ayarları";
 }
 
-<h1>Öncelik Ayarları</h1>
-
-<p class="text-muted">
-    Bu değerler yeni oluşturulan rezervasyonların öncelik puanında kullanılır.
-</p>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Öncelik Ayarları</h1>
+        <p class="page-subtitle">
+            Yeni rezervasyon taleplerinin öncelik puanında kullanılan ağırlıkları yönetebilirsiniz.
+        </p>
+    </div>
+</div>
 
 @if (TempData["SuccessMessage"] != null)
 {
@@ -17,7 +20,7 @@
     </div>
 }
 
-<form asp-action="Index" method="post">
+<form asp-action="Index" method="post" class="content-card">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <h4>Kullanım Amacı</h4>
@@ -79,6 +82,13 @@
             <label asp-for="NoShowPenalty" class="form-label">Gelmeme Cezası</label>
             <input asp-for="NoShowPenalty" class="form-control" />
             <span asp-validation-for="NoShowPenalty" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label asp-for="LateCancellationPenalty" class="form-label">Geç İptal Cezası</label>
+            <input asp-for="LateCancellationPenalty" class="form-control" />
+            <span asp-validation-for="LateCancellationPenalty" class="text-danger"></span>
+            <div class="form-text">Başlangıca 3 saatten az kala yapılan iptallerde uygulanır.</div>
         </div>
     </div>
 

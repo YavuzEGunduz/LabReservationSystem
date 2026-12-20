@@ -25,6 +25,8 @@ public class PrioritySettings
 
     public int NoShowPenalty { get; set; } = 60;
 
+    public int LateCancellationPenalty { get; set; } = 20;
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     // İki yöneticinin ayarları aynı anda değiştirmesini kontrol eder.

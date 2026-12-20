@@ -2,61 +2,77 @@
 
 @{
     ViewData["Title"] = "Bina Sil";
+    bool canDelete = Model.Laboratories.Count == 0;
 }
 
-<h1>Bina Sil</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bina Sil</h1>
+        <p class="page-subtitle">
+            Silme işleminden önce bina bilgilerini kontrol edin.
+        </p>
+    </div>
 
-@if (Model.Laboratories.Count > 0)
+    <div class="page-actions">
+        <a asp-action="Details"
+           asp-route-id="@Model.Id"
+           class="btn btn-outline-secondary">
+            Detaya Dön
+        </a>
+    </div>
+</div>
+
+@if (!canDelete)
 {
     <div class="alert alert-danger">
         Bu binada @Model.Laboratories.Count laboratuvar bulunduğu için bina silinemez.
         Önce laboratuvarları başka bir binaya taşımalısınız.
     </div>
 }
+else
+{
+    <div class="alert alert-warning">
+        Bu işlem geri alınamaz. Binayı silmek istediğinize emin olun.
+    </div>
+}
 
-<div>
-    <h4>Bina</h4>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
+<div class="content-card">
+    <div class="detail-grid mb-4">
+        <div class="detail-item">
+            <div class="detail-label">Bina Adı</div>
+            <div class="detail-value">@Model.Name</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Code)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Code)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Bina Kodu</div>
+            <div class="detail-value">@Model.Code</div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
+        <div class="detail-item">
+            <div class="detail-label">Durum</div>
+            <div class="detail-value">
+                @(Model.IsActive ? "Aktif" : "Pasif")
+            </div>
+        </div>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.IsActive)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.IsActive)
-        </dd>
-    </dl>
+        <div class="detail-item">
+            <div class="detail-label">Açıklama</div>
+            <div class="detail-value">
+                @(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)
+            </div>
+        </div>
+    </div>
 
-    @if (Model.Laboratories.Count == 0)
+    @if (canDelete)
     {
         <form asp-action="Delete">
             <input type="hidden" asp-for="Id" />
-            <input type="submit" value="Sil" class="btn btn-danger" />
-            <a asp-action="Index">Listeye Dön</a>
+
+            <button type="submit"
+                    class="btn btn-danger"
+                    onclick="return confirm('Bina kalıcı olarak silinsin mi?')">
+                Binayı Sil
+            </button>
         </form>
-    }
-    else
-    {
-        <a asp-action="Details" asp-route-id="@Model.Id">Detaya Dön</a>
     }
 </div>

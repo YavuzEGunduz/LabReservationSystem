@@ -1,56 +1,72 @@
 @model LabReservationSystem.Web.Models.Laboratory
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Yeni Laboratuvar";
 }
 
-<h1>Create</h1>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yeni Laboratuvar</h1>
+        <p class="page-subtitle">
+            Bir binaya bağlı yeni laboratuvar kaydı oluşturun.
+        </p>
+    </div>
 
-<h4>Laboratory</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-            <div class="form-group">
-                <label asp-for="Name" class="control-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="BuildingId" class="control-label">Bina</label>
-                <select asp-for="BuildingId" class="form-control" asp-items="ViewBag.BuildingId">
-                    <option value="">Bina seçiniz</option>
-                </select>
-                <span asp-validation-for="BuildingId" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Location" class="control-label"></label>
-                <input asp-for="Location" class="form-control" />
-                <span asp-validation-for="Location" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="IsActive" class="control-label"></label>
-                <input asp-for="IsActive" class="form-check-input" />
-                <span asp-validation-for="IsActive" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Laboratuvarlara Dön
+        </a>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="content-card">
+            <form asp-action="Create">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Laboratuvar Adı</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="BuildingId" class="form-label">Bina</label>
+                    <select asp-for="BuildingId" class="form-select" asp-items="ViewBag.BuildingId">
+                        <option value="">Bina seçiniz</option>
+                    </select>
+                    <span asp-validation-for="BuildingId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Location" class="form-label">Konum / Oda</label>
+                    <input asp-for="Location" class="form-control" />
+                    <span asp-validation-for="Location" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">Açıklama</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Aktif</label>
+                    <span asp-validation-for="IsActive" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Laboratuvarı Kaydet
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
